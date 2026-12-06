@@ -31,7 +31,7 @@
               </tr>
             </thead>
             <tbody id="sortable2" class="connectedSortable">
-              @foreach($program as $index => $programRound)
+              @foreach(($program ?? []) as $index => $programRound)
                 <tr>
                   <td class="btn-circle">{{ $index + 1 }}.</td>
                   @if($programRound->isDance)
@@ -50,7 +50,7 @@
                     </td>
 
                   @if($programRound->isDance)
-                    @foreach($programRound->dances as $programRoundDance)
+                    @foreach(($programRound->dances ?? []) as $programRoundDance)
                       <td>
                         <tablecell>
                           {{ html()->hidden($programRound->id.'DanceName[]', $programRoundDance['dance']) }}
@@ -92,7 +92,7 @@
                         </div>
                       </td>
                       @if($programRound->isDance)
-                        @foreach($programRound->dances as $danceKey => $programRoundDance)
+                        @foreach(($programRound->dances ?: []) as $danceKey => $programRoundDance)
                           <td>
                             <tablecell>
                               {{ html()->hidden($programRound->id.'DanceName[]', $programRoundDance) }}

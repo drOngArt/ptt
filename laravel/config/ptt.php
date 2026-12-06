@@ -4,9 +4,9 @@ return [
     'adminRefreshTimer' => 6 * 1000, // n * 1000, where n equals number of seconds
     'judgeRefreshTimer' => 7 * 1000,
     'wallRefreshTimer' => 31 * 1000,
-    'wallNoOfDances' => 49, // how many dances are dipslayed on wall
+    'wallNoOfDances' => 60, // how many dances are dipslayed on wall
     'wallAllProgram' => false,    // shows all rounds
-    'wallLines' => 43,       // how many lines are dipslayed on wall
+    'wallLines' => 80,       // how many lines are dipslayed on wall
     'wallLeftSite' => 45,    // proportion left to right side
     'judgeFinalRoundFontSize' => 'x-large',
     // classes list to manual modification, capital letter

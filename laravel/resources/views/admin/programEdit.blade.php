@@ -117,9 +117,9 @@
                       ->required() }}
                 </td>
 
-                @if($programRound->isDance)
-                  @foreach($programRound->dances as $programRoundDance)
-                    <td  class="p-1">
+                  @if($programRound->isDance)
+                    @foreach(($programRound->dances ?: []) as $programRoundDance)
+                     <td  class="p-1">
                       <tablecell>
                         {{ html()->hidden($programRound->id.'DanceName[]', $programRoundDance['dance']) }}
 
@@ -190,7 +190,7 @@
                   </td>
 
                   @if($additionalRound->isDance)
-                    @foreach($additionalRound->dances as $additionalRoundDance)
+                    @foreach(($additionalRound->dances ?: []) as $additionalRoundDance)
                       <td class="p-1">
                         <tablecell>
                           {{ html()->hidden($additionalRound->id.'DanceName[]', $additionalRoundDance['dance']) }}

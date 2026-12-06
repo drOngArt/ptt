@@ -327,11 +327,10 @@
         </div>
         <div class="modal-body">
           <div class="row">
-            <div class="col-lg-12">
-  
+            <div class="col-lg-12">              
               @if ($names)
                 @foreach ($names as $couple)
-                  <table class="table table-sm couples-table">
+                  <table class="table table-striped table-bordered couples-table fs-6 mb-1">
                     <tbody class="btn-lblue-gray">
                       <tr>
                         <td class="text-center align-middle" style="width: 10%;">
@@ -356,7 +355,6 @@
                   </table>
                 @endforeach
               @endif
-  
             </div>
           </div>
         </div>
@@ -380,7 +378,7 @@
         <div class="modal-body">
           <div class="row">
             <div class="col-lg-12">
-            @foreach ($dances as $name => $danceData)
+            @foreach(($dances ?: []) as $name => $danceData)
               <table class="table table-sm mb-0 dance-groups-table">
                 <tbody class="btn-lblue-gray">
                     @if (!$loop->first)
@@ -497,7 +495,7 @@
                 border-radius: 0 10px 10px 10px;
                 overflow: hidden;
                 border: 1px solid #999;
-                margin-bottom: 2px;
+                margin-bottom: 1px;
             }
             
             .dance-groups-table td,
@@ -505,7 +503,7 @@
             .couples-table th {
                 border: none;
                 border-bottom: 1px solid #c5cdd5;
-                padding: 2px 6px;
+                padding: 1px 2px;
                 vertical-align: top;
             }
             

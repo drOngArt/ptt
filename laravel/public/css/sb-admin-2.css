@@ -14089,6 +14089,25 @@
   .dance-groups-table tr:last-child td {
       border-bottom: none;
   }
+
+  .print-only-row {
+    display: none !important;
+  }
+  
+  .couples-table {
+        margin-bottom: 4px !important;
+        border-collapse: separate;
+        border-spacing: 0;
+        border-radius: 8px;
+        overflow: hidden;
+        border: 1px solid #adb5bd;
+    }
+
+    .couples-table td {
+        padding: 2px 6px !important;
+        line-height: 1.2;
+        border: none !important;
+    }
   
 }
 
@@ -14160,6 +14179,10 @@
   .print-page:last-child {
     page-break-after: auto;
     break-after: auto;
+  }
+
+  .print-only-row {
+    display: table-row !important;
   }
 
   header.onlyprint {

@@ -547,6 +547,11 @@ class DashboardController extends Controller
       
         // Check break or show
         $bBreak = mb_strpos($srcUpper, 'PRZERWA') !== false ||
+                  mb_strpos($srcUpper, 'ROZDANIE') !== false ||
+                  mb_strpos($srcUpper, 'ROZPOCZĘCIE') !== false ||
+                  mb_strpos($srcUpper, 'ZAKOŃCZENIE') !== false ||
+                  mb_strpos($srcUpper, 'OGŁOSZENIE') !== false ||
+                  mb_strpos($srcUpper, 'WYNIKI') !== false ||
                   str_starts_with($srcUpper, 'POKAZ');
       
         if (!$bBreak) {
@@ -1699,7 +1704,6 @@ class DashboardController extends Controller
       
       $groups = [];
       $dances = [];
-
       if ($roundFromDB != null) {
         if (($posit = mb_strpos(mb_strtoupper($roundFromDB->description, 'UTF-8'), 'POKAZOWA')) !== false) {
           $round = $this->tournamentHelper->getRoundWithType(
@@ -1717,62 +1721,65 @@ class DashboardController extends Controller
           }
       
           $roundDescription = $roundFromDB->description;
+
           if ($round) {
             // Get couples for the current dance
             $error = 0;
-            $dance = $this->tournamentHelper->getDanceCouples(
-                $round->roundId, $roundFromDB->dance, $error
-          );
+            $dance = $this->tournamentHelper->getDanceCouples($round->roundId, $roundFromDB->dance, $error );
+            $coupleNames = $this->tournamentHelper->getCouples($round->baseRoundId);
       
-          $coupleNames = $this->tournamentHelper->getCouples($round->baseRoundId);
-      
-          if ($dance !== false && count($dance->couples)) {
+          if ($dance !== false) {
             // Count couples in the current dance
             $couplesNo = 0;
       
-            foreach ($dance->couples as $group) {
-              $couplesNo += count($group);
-            }
-      
-            // Filter couples for the current dance
-            foreach ($coupleNames as $key => $Name) {
-              $found = false;
-      
+            if( count($dance->couples)) {
               foreach ($dance->couples as $group) {
-                foreach ($group as $couple) {
-                  if ($couple->number == $Name->number &&
-                    $round->baseRoundId == $Name->roundId) {
-                    $found = true;
-                    break 2;
+                $couplesNo += count($group);
+              }
+        
+              // Filter couples for the current dance
+              foreach ($coupleNames as $key => $Name) {
+                $found = false;
+        
+                foreach ($dance->couples as $group) {
+                  foreach ($group as $couple) {
+                    if ($couple->number == $Name->number &&
+                      $round->baseRoundId == $Name->roundId) {
+                      $found = true;
+                      break 2;
+                    }
                   }
                 }
+                if (!$found)
+                  unset($coupleNames[$key]);
               }
-      
-              if (!$found)
-                unset($coupleNames[$key]);
-            }
-      
-            // Get groups and couples for current and remaining dances
-            $pos = array_search($roundFromDB->dance, $round->dances, true);
-      
-            if ($pos !== false) {
-              foreach (array_slice($round->dances, $pos) as $danceName) {
-                if ($danceName === $roundFromDB->dance) {
-                  // Reuse current dance data
-                  $danceData = $dance;
+        
+              // Get groups and couples for current and remaining dances
+              $pos = array_search($roundFromDB->dance, $round->dances, true);
+        
+              if ($pos !== false) {
+                foreach (array_slice($round->dances, $pos) as $danceName) {
+                  if ($danceName === $roundFromDB->dance) {
+                    // Reuse current dance data
+                    $danceData = $dance;
+                  }
+                  else {
+                    $danceError = 0;
+        
+                    $danceData = $this->tournamentHelper->getDanceCouples(
+                        $round->roundId, $danceName, $danceError
+                    );
+                  }
+                  $dances[$danceName] = $danceData;
+                  $groups[$danceName] = $danceData !== false ? count($danceData->couples) : 0;
                 }
-                else {
-                  $danceError = 0;
-      
-                  $danceData = $this->tournamentHelper->getDanceCouples(
-                      $round->roundId, $danceName, $danceError
-                  );
-                }
-                $dances[$danceName] = $danceData;
-                $groups[$danceName] = $danceData !== false ? count($danceData->couples) : 0;
               }
+              $votes = $round->votesRequired;
             }
-            $votes = $round->votesRequired;
+            else {
+              $round = false;
+              $roundAlternativeDescription = 'Nie ustalona liczba grup lub nie wygenerowany podział, prawdopodobnie są wyszarzone przyciski ("Typy" i "Karty") dla tej rundy.';
+            }
           }
           elseif ($error == 0) {
             $round = false;
@@ -1780,7 +1787,7 @@ class DashboardController extends Controller
           }
           else {
             $round = false;
-            $roundAlternativeDescription = 'Nie ustalona liczba grup (wyszarzone przyciski "Typy" i "Karty") lub nie wygenerowany podział na grupy w tej rundzie.';
+            $roundAlternativeDescription = 'Nie ustalona liczba grup (wyszarzone "Typy", "Karty") lub nie wygenerowany podział na grupy w tej rundzie.';
           }
         }
         else {
@@ -1820,7 +1827,7 @@ class DashboardController extends Controller
           if ($sameGroups) {
               $dances = ['Stałe' => reset($dances)];
           }
-      }
+        }
       }      
       else {
         $roundDescription = 'Koniec programu lub nie pobrany następny.';
@@ -1877,7 +1884,7 @@ class DashboardController extends Controller
             ->with('couples', null)
             ->with('groups', false)
             ->with('votes', false)
-            ->with('dance', false)
+            ->with('dances', false)
             ->with('names', false);
       }
     }

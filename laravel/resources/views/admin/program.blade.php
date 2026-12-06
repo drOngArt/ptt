@@ -113,7 +113,7 @@
           <div class="col-lg-12">
               <div class="d-flex justify-content-between align-items-center">
               <!-- LEWA STRONA -->
-              <div class="font-14pt userTime ekran">
+              <div class="font-14pt userTime ekran d-print-none">
                   START&nbsp;
                   <!--<span class="btn-light-blue font-print-18pt p-1" style="border-radius: 0 0 6px 0;">{{ $layout->startTime }}</span> -->
                   <form id="startTimeForm"
@@ -265,7 +265,7 @@
               {{ html()->text('mybreakshow_name')
                   ->id('mybreakshow_name')
                   ->placeholder('nazwa?')
-                  ->maxlength(20)
+                  ->maxlength(64)
                   ->class('form-control text-start') }}
             </div>
   
