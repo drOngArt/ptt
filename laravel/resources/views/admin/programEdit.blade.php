@@ -25,201 +25,169 @@
           </div>
           <div class="d-flex align-items-center gap-2 ms-auto">
 
-              {{ html()->button('Zmień kolejność')
-                  ->type('button')
-                  ->id('startStop')
-                  ->class('btn btn-warning button-menu') }}
+            <button type="button"
+                    id="splitRounds"
+                    class="btn btn-primary"
+                    hidden>
+                <i class="fa fa-link"></i>&nbsp; Połącz
+            </button>
+            
+            <button type="button"
+                    id="unlinkRounds"
+                    class="btn btn-warning"
+                    hidden>
+                <i class="fa fa-unlink"></i>&nbsp; Rozłącz
+            </button>
 
-              {{ html()->button('Zmień nazwy')
-                  ->type('button')
-                  ->id('altNames')
-                  ->class('btn btn-warning button-menu') }}
+            <button type="button"
+                    id="checkConflicts"
+                    class="btn btn-danger button-menu"
+                    data-url="{{ route('admin.program.conflicts') }}">
+                <i class="fa fa-exclamation-triangle"></i>&nbsp; Konflikty
+            </button>            {{ html()->button('Zmień kolejność')
+                ->type('button')
+                ->id('startStop')
+                ->class('btn btn-warning button-menu') }}
 
-              {{ html()->submit('Zatwierdź')
-                  ->id('submitButton1')
-                  ->class('btn btn-primary button-menu') }}
+            {{ html()->button('Zmień nazwy')
+                ->type('button')
+                ->id('altNames')
+                ->class('btn btn-warning button-menu') }}
+
+            {{ html()->submit('Zatwierdź')
+                ->id('submitButton1')
+                ->class('btn btn-primary button-menu') }}
 
           </div>
         </div>
       </div>
   </div>
-  <?php
-    if( !empty($program) && count($program) ) 
-      $maxDances = max(array_map(fn($r) => count($r->dances), $program)); 
-    else
-      $maxDances = 4; 
-  ?>
+  @php
+      $items = [];
+      $maxDances = 1;
+      foreach ([false, true] as $additional) {
+          foreach (($additional ? ($additionalRounds ?? []) : ($program ?? [])) as $r) {
+              $group = !$additional && $r->isDance ? ($r->executionGroup ?? null) : null;
+              $key = $group ? 'G'.$group : 'R'.count($items);
+              $items[$key][] = ['round' => $r, 'additional' => $additional];
+              $maxDances = max($maxDances, count($r->dances ?? []));
+          }
+      }
+  @endphp
+
   <div class="row">
     <div class="col-lg-12">
       <div class="table-responsive program-edit-wrapper">
-        <table class="table table-striped table-bordered table-hover">
+        <table id="programEditTable" class="table table-bordered table-hover align-middle">
           <thead>
             <tr>
-              <th style="width:50px;"  class="p-1">Lp.</th>
-              <th  class="p-1">
+              <th class="p-1">Lp.</th>
+              <th class="p-1">Parkiet</th>
+              <th class="slot-column">Zestaw</th>
+              <th class="p-1">
                 <div class="d-flex justify-content-between">
-                  <div class="alignleft">
-                      Runda
-                      @if($additionalRounds)
-                          + dodatkowe rundy
-                      @endif
-                  </div>
-                  <div class="alignright">
-                    [ Prezentacji ]
-                  </div>
+                  <span>Runda @if(!empty($additionalRounds)) + dodatkowe rundy @endif</span>
+                  <span>[ Prezentacji ]</span>
                 </div>
               </th>
               <th class="p-1">Grup</th>
-              <th colspan="10"  class="p-1">Tańce</th>
+              <th colspan="{{ $maxDances }}" class="p-1">Tańce</th>
             </tr>
           </thead>
 
-          <tbody id="sortable1" class="connectedSortable">
-            @foreach($program as $index => $programRound)
-              <tr>
-                <td class="btn-circle fs-5 p-1">{{ $index + 1 }}.</td>
-
-                @if($programRound->isDance)
-                  <td  class="p-1">
-                @else
-                  <td class="text-muted p-1">
-                @endif
-                  {{ html()->hidden('roundId[]',   $programRound->id) }}
-                  {{ html()->hidden('roundName[]', $programRound->description) }}
-                  {{ html()->hidden('isDance[]',   $programRound->isDance) }}
-
-                  <div class="d-flex justify-content-between">
-                    <div class="alignleft {{ $programRound->couples == -1000 ? 'text-decoration-line-through' : '' }}">
-                      <span class="description">{{ $programRound->description }}</span>
-                      <div class="mt-0 ps-2">
-                        <span class="alternativeDescription" @if(empty($programRound->alternative_description)) hidden @endif>
-                          {{ $programRound->alternative_description }}
-                        </span>
-                        {{ html()->text('roundAlternativeName[]', $programRound->alternative_description)
-                            ->class('form-control form-control-sm alternativeInput')
-                            ->attribute('hidden', true)
-                            ->attribute('maxlength', 50) }}
+          @foreach($items as $item)
+            <tbody class="program-item {{ count($item) > 1 ? 'grouped' : '' }}">
+              @foreach($item as $entry)
+                @php
+                    $r = $entry['round'];
+                    $additional = $entry['additional'];
+                    $isDance = (bool) $r->isDance;
+                    $floor = $isDance && !$additional ? ($r->floor ?? 'AB') : 'AB';
+                    $group = $isDance && !$additional ? ($r->executionGroup ?? null) : null;
+                    $slot = $group ? ($r->executionSlot ?? 1) : 1;
+                    $alt = $r->alternative_description ?? $r->alt_description ?? '';
+                    $couples = $r->couples ?? false;
+                    $dances = $r->dances ?? [];
+                    $roundId = 'r'.$loop->parent->index.'_'.$loop->index;
+                @endphp
+                <tr @class(['program-round', 'floor-b' => $floor === 'B']) data-is-dance="{{ $isDance ? 1 : 0 }}">
+                  <td class="program-lp btn-circle fs-5 p-1">
+                    @if($loop->first){{ $loop->parent->iteration }}.@endif
+                  </td>
+                  <td class="floor-cell p-1">
+                    <input type="hidden" name="floor[]" class="floorInput" value="{{ $floor }}">
+                    <input type="hidden" name="executionGroup[]" class="executionGroupInput" value="{{ $group }}">
+                    @if($isDance)
+                      @foreach(['A', 'B'] as $f)
+                        <button type="button" data-floor="{{ $f }}"
+                            @class(['floor-button', 'config-control', 'active' => $floor === $f])>{{ $f }}</button>
+                      @endforeach
+                    @endif
+                  </td>
+                  <td class="p-1">
+                    <input type="number" name="executionSlot[]" class="slotInput config-control form-control form-control-sm"
+                        min="1" value="{{ $slot }}" @if(!$group) hidden @endif>
+                  </td>
+                  <td @class(['round-description', 'p-1', 'text-muted' => !$isDance, 'text-primary' => $additional])>
+                    <input type="hidden" name="roundId[]" value="{{ $roundId }}">
+                    <input type="hidden" name="roundName[]" value="{{ $r->description }}">
+                    <input type="hidden" name="isDance[]" value="{{ (int) $isDance }}">
+                    <div class="d-flex justify-content-between">
+                      <div>
+                        <span @class(['description', 'text-decoration-line-through' => $couples == -1000])>{{ $r->description }}</span>
+                        <div class="mt-0 ps-2">
+                          <span class="alternativeDescription" @if($alt === '') hidden @endif>{{ $alt }}</span>
+                          <input type="text" name="roundAlternativeName[]" class="alternativeInput form-control form-control-sm"
+                              maxlength="50" value="{{ $alt }}" hidden>
+                        </div>
+                      </div>
+                      <div class="alignright fs-5">
+                        @if($couples && $couples != -1000)
+                          [ {{ $couples }} ]
+                        @endif
                       </div>
                     </div>
-
-                    <div class="alignright">
-                      @if($programRound->couples && $programRound->couples != -1000)
-                        [ {{ $programRound->couples }} ]
-                      @endif
-                    </div>
-                  </div>
-                </td>
-                <td  class="p-1">
-                  {{ html()->input('number', 'groupId[]', $programRound->groups)
-                      ->class('groups btn-blue-gray text-center font-12pt form-control d-inline-block w-auto')
-                      ->attribute('min',0)
-                      ->attribute('max',99)
-                      ->required() }}
-                </td>
-
-                  @if($programRound->isDance)
-                    @foreach(($programRound->dances ?: []) as $programRoundDance)
-                     <td  class="p-1">
-                      <tablecell>
-                        {{ html()->hidden($programRound->id.'DanceName[]', $programRoundDance['dance']) }}
-
-                        <tc-dance>
-                          @php
-                            $dbRound = \App\Round::where('description', trim($programRound->description))
-                                  ->where('dance', $programRoundDance['dance'])
-                                  ->first();
-                          @endphp
-
-                          @if(!is_null($dbRound) && $dbRound->closed == 1)
-                            {{ html()->checkbox($programRound->id.$programRoundDance['dance'], true)
-                                ->class('danceCheckbox')
-                                ->id($programRound->id.$programRoundDance['dance']) }}
-                          @else
-                            {{ html()->checkbox($programRound->id.$programRoundDance['dance'], false)
-                                ->class('danceCheckbox')
-                                ->id($programRound->id.$programRoundDance['dance']) }}
-                          @endif
-
-                          <label for="{{ $programRound->id }}{{ $programRoundDance['dance'] }}">
-                            &nbsp;&nbsp;{{ $programRoundDance['dance'] }}
-                          </label>
-                        </tc-dance>
-
-                        <tc-order>{{ $programRoundDance['order'] }}</tc-order>
-                        {{ html()->hidden('order'.$programRound->id.$programRoundDance['dance'], $programRoundDance['order']) }}
-                      </tablecell>
-                    </td>
-                  @endforeach
-                  {{-- 🔥 brakujące komórki --}}
-                  @for($i = count($programRound->dances); $i < $maxDances; $i++)
-                    <td class="p-1">&nbsp;</td>
-                  @endfor
-                @endif
-              </tr>
-            @endforeach
-
-            @if($additionalRounds)
-              @foreach($additionalRounds as $additionalRound)
-                <tr>
-                  <td class="btn-circle fs-5 p-1">{{ ++$index+1 }}.</td>
-                  @if($additionalRound->isDance)
-                    <td class="p-1">
-                    {{ html()->hidden('isDance[]', 1) }}
-                  @else
-                    <td class="text-muted p-1">
-                    {{ html()->hidden('isDance[]', 0) }}
-                  @endif
-                    {{ html()->hidden('roundId[]',   $additionalRound->id) }}
-                    {{ html()->hidden('roundName[]', $additionalRound->description) }}
-                    <div>
-                      <span class="description text-primary">{{ $additionalRound->description }}</span>
-                    </div>
-                    <div>
-                      <span class="alternativeDescription text-primary fst-italic ps-2">{{ $additionalRound->alternative_description }}</span>
-                        {{ html()->hidden('roundAlternativeName[]', '')
-                        ->class('alternativeInput') }}
-                    </div>
                   </td>
-
                   <td class="p-1">
-                    {{ html()->input('number', 'groupId[]', $additionalRound->groups)
-                        ->class('groups btn-blue-gray text-center font-12pt form-control d-inline-block w-auto')
-                        ->attribute('min',1)
-                        ->attribute('max',99)
-                        ->required() }}
+                    <input type="number" name="groupId[]" class="groups config-control btn-blue-gray text-center font-12pt form-control"
+                        min="{{ $additional ? 1 : 0 }}" max="99" value="{{ $r->groups ?? 1 }}" required>
                   </td>
-
-                  @if($additionalRound->isDance)
-                    @foreach(($additionalRound->dances ?: []) as $additionalRoundDance)
+                  @if($isDance)
+                    @foreach($dances as $d)
+                      @php
+                          $name = is_array($d) ? $d['dance'] : $d;
+                          $closed = !$additional && is_array($d) && !empty($d['closed']);
+                          $danceKey = $roundId.$name;
+                      @endphp
                       <td class="p-1">
                         <tablecell>
-                          {{ html()->hidden($additionalRound->id.'DanceName[]', $additionalRoundDance['dance']) }}
+                          <input type="hidden" name="{{ $roundId }}DanceName[]" value="{{ $name }}">
                           <tc-dance>
-                            {{ html()->checkbox($additionalRound->id.$additionalRoundDance['dance'], false)
-                                ->class('danceCheckbox')
-                                ->id($additionalRound->id.$additionalRoundDance['dance']) }}
-
-                            <label for="{{ $additionalRound->id }}{{ $additionalRoundDance['dance'] }}">
-                              {{ $additionalRoundDance['dance'] }}&nbsp;&nbsp;
-                            </label>
+                            <input type="checkbox" class="danceCheckbox" id="{{ $danceKey }}"
+                                name="{{ $danceKey }}" value="1" @checked($closed)>
+                            <label for="{{ $danceKey }}">&nbsp;{{ $name }}</label>
                           </tc-dance>
-                          <tc-order>{{ $additionalRoundDance['order'] }}</tc-order>
+                          <tc-order>{{ is_array($d) ? ($d['order'] ?? '') : '' }}</tc-order>
+                          <input type="hidden" name="order{{ $danceKey }}" value="{{ is_array($d) ? ($d['order'] ?? '') : '' }}">
                         </tablecell>
                       </td>
                     @endforeach
+                    @for($i = count($dances); $i < $maxDances; $i++)
+                      <td class="p-1">&nbsp;</td>
+                    @endfor
+                  @else
+                    <td colspan="{{ $maxDances }}"></td>
                   @endif
                 </tr>
               @endforeach
-            @endif
-
-          </tbody>
+            </tbody>
+          @endforeach
         </table>
       </div>
     </div>
   </div>
-
   {{ html()->form()->close() }}
-  </div>
+</div>
 
   <div class="modal fade programParametersModal"
       tabindex="-1"
@@ -281,7 +249,7 @@
   
           </div>
         </div>
-  
+      
         <div class="modal-footer">
           {{ html()->button('Anuluj')
               ->type('button')
@@ -296,180 +264,47 @@
     </div>
     {{ html()->form()->close() }}
   </div>
+  
+  {{-- MODAL KONFLIKTÓW --}}
+  <div class="modal fade" id="programConflictsModal"
+     tabindex="-1"
+     data-bs-backdrop="false"
+     data-bs-focus="false"
+     aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+      <div class="modal-content">
+
+        <div class="modal-header">
+          <h5 class="modal-title">
+            <i class="fa fa-exclamation-triangle"></i>
+            Konflikty w programie turnieju
+          </h5>
+
+          <button type="button"
+                  class="btn-close"
+                  data-bs-dismiss="modal">
+          </button>
+        </div>
+
+        <div class="modal-body" id="programConflictsContent">
+          Trwa sprawdzanie programu...
+        </div>
+
+        <div class="modal-footer">
+          <button type="button"
+                  class="btn btn-primary button-menu"
+                  data-bs-dismiss="modal">
+            Zamknij
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
 @stop
 
 @section('customScripts')
-   <script src="{{ asset('js/adminProgramEdit.js') }}"></script>
-   <script src="{{ asset('js/jquery.multisortable.js') }}"></script>
-   <script>
-    $(function () {
-      const $tbody = $("#sortable1");
-      const $table = $tbody.closest("table");
-      let lastMouse = { x: 0, y: 0 };
-      let tracking = false;
-    
-      function renumber() {
-        $tbody.find("tr").each(function(i){
-          $(this).find("td:first").text((i+1) + ".");
-        });
-      }
-    
-      function isOutsideTable(x, y) {
-        const o = $table.offset();
-        const left = o.left, top = o.top;
-        const right = left + $table.outerWidth();
-        const bottom = top + $table.outerHeight();
-        const margin = 12;
-        return (x < left - margin || x > right + margin || y < top - margin || y > bottom + margin);
-      }
-    
-      $(document).on("mousemove.sortDelete", function(e){
-        if (!tracking) return;
-        lastMouse.x = e.pageX;
-        lastMouse.y = e.pageY;
-      });
-    
-      document.querySelectorAll('td').forEach(td => {
-        td.style.userSelect = 'text';
-        td.onmousedown = null;
-        td.onselectstart = null;
-      });
-      // helper, który zachowuje szerokości kolumn (bez clone + bez body)
-      const fixHelper = function(e, ui) {
-        ui.children().each(function() {
-          $(this).width($(this).width()); // “zamraża” szerokość komórki na czas drag
-        });
-        return ui;
-      };
-
-      $('.connectedSortable td').off('dblclick').on('dblclick', function(e) {
-          e.stopPropagation();
-
-          const descEl = $(this).find('.description');
-          const altEl  = $(this).find('.alternativeDescription');
-
-          if (descEl.length === 0) {
-              console.log('Brak .description');
-              return;
-          }
-
-          const text = descEl.text().trim();
-          if (!text) {
-              console.log('Pusty tekst');
-              return;
-          }
-
-          // 1. kopiuj do schowka
-          /*navigator.clipboard.writeText(text).catch(() => {
-              const el = document.createElement('textarea');
-              el.value = text;
-              document.body.appendChild(el);
-              el.select();
-              document.execCommand('copy');
-              document.body.removeChild(el);
-          });*/
-
-          // 2. wstaw do alternativeDescription
-          const input = $(this).find('.alternativeInput');
-          if (input.length) {
-              input.val(text).trigger('change'); // trigger ważny np. dla Laravel / JS
-          }
-      
-          // 🔁 aktualizacja widocznego spana
-          //const span = $(this).find('.alternativeDescription');
-          //if (span.length) {
-          //    span.text(text).removeAttr('hidden'); // pokaż jeśli był hidden
-          //}
-
-          // 3. wizualny feedback
-          $(this).css('background','#d4edda');
-          setTimeout(() => $(this).css('background',''), 300);
-
-          console.log('Skopiowano i wstawiono:', text);
-      });
-
-/*      $('.connectedSortable td').css('cursor','pointer').off('click').on('click', function() {
-          const text = $(this).text().trim(); // pobiera tekst z komórki
-          if (!text) 
-            return alert('Komórka jest pusta!');
-
-          // Tworzymy tymczasowy element textarea, kopiujemy do schowka
-          const el = document.createElement('textarea');
-          el.value = text;
-          document.body.appendChild(el);
-          el.select();
-          document.execCommand('copy');
-          document.body.removeChild(el);
-          // Informacja dla użytkownika
-          //console.log('Skopiowano do schowka: ' + text);
-          // Opcjonalnie alert:
-          // alert('Skopiowano do schowka: ' + text);
-      }); */
-
-      $tbody.sortable({
-        axis: "y",
-        items: "> tr",
-        tolerance: "pointer",
-        helper: fixHelper,
-        forcePlaceholderSize: true,
-        placeholder: "sortable-placeholder",
-    
-        start: function(_e, ui) {
-          tracking = true;
-    
-          // placeholder ma mieć wysokość jak wiersz
-          ui.placeholder.height(ui.item.outerHeight());
-    
-          // delikatny styl dragowanego wiersza
-          ui.item.addClass("dragging-row");
-        },
-    
-        stop: function(_e, ui) {
-          tracking = false;
-
-          ui.item.removeClass("dragging-row");
-          ui.item.css('border', '');
-          ui.item.css('background-color', '#E0ECF8');
-
-          // ODBLOKUJ szerokości komórek po upuszczeniu (ważne!)
-          ui.item.children().css("width", "");
-    
-          if (isOutsideTable(lastMouse.x, lastMouse.y)) {
-            ui.item.children('td').css('background-color', '#ff4444');
-            // Po 300 ms usuń wiersz
-            setTimeout(function() {
-              ui.item.fadeOut(200, function() {
-                $(this).remove();
-                renumber();
-              });
-            }, 900);
-          } 
-          else {
-              ui.item.css('background-color', '#E0F8EC');
-              renumber();
-          }
-        },
-    
-        update: function(){
-          renumber();
-        }
-      }).disableSelection();
-    });
-    </script>
-    
-    <style>
-    /* placeholder w tabeli */
-    .sortable-placeholder td{
-      background: rgba(0,0,0,.04);
-      border: 2px dashed rgba(0,0,0,.2);
-    }
-    
-    /* wygląd podczas przeciągania */
-    .dragging-row{
-      background: #F2F5A9 !important;
-      border-radius: 8px;
-      outline: 2px solid #428bca;
-    }
-    </style>
-
+    <link rel="stylesheet" href="{{ asset('css/adminProgramEdit.css') }}">
+    <script src="{{ asset('js/adminProgramEdit.js') }}"></script>
 @stop

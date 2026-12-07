@@ -5,107 +5,232 @@
 @stop
 
 @section('content')
+
+  @php
+    // Grupowanie rund na potrzeby wyświetlania
+    $programItems = [];
+    $executionGroups = [];
+
+    foreach ($program as $programKey => $programRound) {
+        $group = $programRound->executionGroup ?? null;
+        if ($group !== null && $group !== '') {
+            if (!isset($executionGroups[$group])) {
+                $executionGroups[$group] = count($programItems);
+                $programItems[] = [
+                    'group' => $group,
+                    'rounds' => [],
+                ];
+            }
+            $programItems[$executionGroups[$group]]['rounds'][$programKey]
+                = $programRound;
+        } else {
+            $programItems[] = [
+                'group' => null,
+                'rounds' => [
+                    $programKey => $programRound,
+                ],
+            ];
+        }
+    }
+    
+  @endphp
+
   <div id="page-wrapper">
-   @if($cmd == false)
-    {{ html()->form('POST', route('admin.program.final'))->open() }}
-    @csrf
-   @else
-    {{ html()->form('GET', route('admin.program.categories', ['type' => 'something']))->open() }}
-   @endif
+    @if($cmd == false)
+      {{ html()->form('POST', route('admin.program.final'))->open() }}
+      @csrf
+    @else
+      {{ html()->form('GET', route('admin.program.categories', ['type' => 'something']))->open() }}
+    @endif
 
     <div class="row">
       <div class="col-lg-12">
-        @if( $cmd == false)
-          <h1 class="page-header">Podgląd programu
-        @else
-          <h1 class="page-header">Podgląd nowego programu
-        @endif
+        <h1 class="page-header">
+          @if($cmd == false)
+            Podgląd programu
+          @else
+            Podgląd nowego programu
+          @endif
+
           <div class="pull-right">
-            {!! html()->submit('Zatwierdź')->id('submitButton1')->class('btn btn-primary button-menu') !!}
+            {!! html()->submit('Zatwierdź')
+                ->id('submitButton1')
+                ->class('btn btn-primary button-menu') !!}
           </div>
         </h1>
       </div>
     </div>
 
+    {{-- Przekazanie parametrów czasowych --}}
+    {!! html()->hidden('stTime', $layoutData['startTime'] ?? '10:00:00') !!}
+    {!! html()->hidden('intDurationElm', $layoutData['durationRound'] ?? 105) !!}
+    {!! html()->hidden('intDurationFin', $layoutData['durationFinal'] ?? 120) !!}
+    {!! html()->hidden('parameter1', $layoutData['parameter1'] ?? '') !!}
+    {!! html()->hidden('parameter2', $layoutData['parameter2'] ?? '') !!}
+
     <div class="row">
-      <?php
-        if( !empty($program) && count($program) ) 
-          $maxDances = max(array_map(fn($r) => count($r->dances), $program)); 
-        else
-          $maxDances = 4;
-      ?>
       <div class="col-lg-12">
         <div class="table-responsive">
-          <table class="table table-striped table-bordered table-hover">
+          <table class="table table-bordered table-hover program-temp-table">
             <thead>
               <tr>
-                <th>Lp.</th>
-                <th>Runda</th>
-                
-                  <th colspan="{{ $maxDances }}">Tańce</th>
-                
+                <th class="program-lp">Lp.</th>
+                <th class="p-0">
+                  <table class="program-rounds-table">
+                    <colgroup>
+                      <col class="program-round-cell">
+                      <col class="program-floor-cell">
+                      <col class="program-slot-cell">
+                      <col class="program-dances-cell">
+                    </colgroup>
+                    <tr>
+                      <td>Runda</td>
+                      <td class="program-floor-cell">Parkiet</td>
+                      <td class="program-slot-cell">Zestaw</td>
+                      <td class="program-dances-cell">Tańce</td>
+                    </tr>
+                  </table>
+                </th>
               </tr>
             </thead>
-            <tbody id="sortable1" class="connectedSortable">
-              @php $idx = 0; @endphp
-              @foreach($program as $programKey => $programRound)
-                <tr>
-                  <td class="btn-circle fs-5">{{ $idx+1 }}.</td>
-                  @php $idx++; @endphp
 
-                  @if($programRound->isDance && isset($programRound->bg_color))
-                    <td style="background-color: {{$programRound->bg_color}};">
-                  @elseif($programRound->isDance)
-                    <td>
-                  @else
-                    <td class="text-muted">
-                  @endif
-                    {{ $programRound->description }}
-                    <span class="alternativeDescription" @if(empty($programRound->alt_description)) hidden @endif>
-                      {{ $programRound->alt_description }}
-                    </span>
-                    {!! html()->hidden('roundId[]', $programKey) !!}
-                    {!! html()->hidden('roundName[]', $programRound->description) !!}
-                    {!! html()->hidden('isDance[]', $programRound->isDance) !!}
-                    {!! html()->hidden('roundAlternativeName[]', $programRound->alt_description) !!}
+            <tbody id="sortable1" class="connectedSortable">
+
+              @foreach($programItems as $item)
+                <tr class="program-item">
+                  {{-- Jeden numer LP dla całego punktu --}}
+                  <td class="program-lp btn-circle fs-5">
+                    {{ $loop->iteration }}.
                   </td>
 
-                  @if( $cmd == false)
-                    @if($programRound->isDance)
-                      @foreach($programRound->dances as $danceKey => $programRoundDance)
-                        <td>
-                          {!! html()->hidden("{$programKey}DanceName[]", $programRoundDance) !!}
-                          @php 
-                            $dbRound = \App\Round::where('description', trim($programRound->description))
-                                     ->where('dance', $programRoundDance)
-                                     ->first();
-                          @endphp
-                          @if( !is_null($dbRound) && $dbRound->closed == 1)
-                            &nbsp{!! html()->checkbox("{$programKey}{$programRoundDance}", 0, true) !!}
-                          @else
-                            &nbsp{!! html()->checkbox("{$programKey}{$programRoundDance}", 0, false) !!}
-                          @endif
-                          {!! html()->label($programRoundDance, "{$programKey}{$danceKey}") !!}
-                        </td>
-                      @endforeach
-                      @for($i = count($programRound->dances); $i < $maxDances; $i++)
-                        <td class="p-1">&nbsp;</td>
-                      @endfor
+                  <td @class([
+                      'p-0',
+                      'program-group' => $item['group'] !== null
+                  ])>
 
-                    @endif
-                  @else
-                    @if($programRound->isDance)
-                      <td>
-                        @foreach($programRound->dances as $danceKey => $programRoundDance)
-                          {!! html()->hidden("{$programKey}DanceName[]", $programRoundDance) !!}
-                          {!! html()->label($programRoundDance, "{$programKey}{$danceKey}") !!}
+                    <table class="program-rounds-table">
+                      <colgroup>
+                        <col class="program-round-cell">
+                        <col class="program-floor-cell">
+                        <col class="program-slot-cell">
+                        <col class="program-dances-cell">
+                      </colgroup>
+                      <tbody>
+                        @php $previousSlot = null; @endphp
+                        @foreach($item['rounds'] as $programKey => $programRound)
+                          @php
+                            $floor = $programRound->floor ?? 'AB';
+                            $group = $programRound->executionGroup ?? null;
+                            $slot = $programRound->executionSlot ?? 1;
+
+                            $newSlot = $previousSlot !== null
+                                && $previousSlot != $slot;
+                            $previousSlot = $slot;
+                          @endphp
+                          <tr @class(['new-slot' => $newSlot])>
+                            {{-- Opis rundy --}}
+                            <td
+                              @if($programRound->isDance && isset($programRound->bg_color))
+                                style="background-color: {{ $programRound->bg_color }};"
+                              @elseif(!$programRound->isDance)
+                                class="text-muted"
+                              @endif
+                            >
+                              {{ $programRound->description }}
+                              <span class="alternativeDescription"
+                                @if(empty($programRound->alt_description)) hidden @endif>
+                                {{ $programRound->alt_description ?? '' }}
+                              </span>
+
+                              {{-- Dotychczasowe dane --}}
+                              {!! html()->hidden('roundId[]', $programKey) !!}
+                              {!! html()->hidden('roundName[]', $programRound->description) !!}
+                              {!! html()->hidden('isDance[]', (int)$programRound->isDance) !!}
+                              {!! html()->hidden('roundAlternativeName[]', $programRound->alt_description ?? '') !!}
+
+                              {{-- Nowe dane --}}
+                              {!! html()->hidden('floor[]', $floor) !!}
+                              {!! html()->hidden('executionGroup[]', $group ?? '') !!}
+                              {!! html()->hidden('executionSlot[]', $slot) !!}
+
+                            </td>
+
+                            {{-- Parkiet --}}
+                            <td class="program-floor-cell">
+
+                              @if($floor === 'A')
+                                <span class="program-floor program-floor-a">A</span>
+                              @elseif($floor === 'B')
+                                <span class="program-floor program-floor-b">B</span>
+                              @endif
+
+                            </td>
+
+                            {{-- Zestaw --}}
+                            <td class="program-slot-cell">
+
+                              @if($group !== null && $group !== '')
+                                <span class="program-slot">{{ $slot }}</span>
+                              @endif
+
+                            </td>
+
+                            {{-- Tańce --}}
+                            <td class="program-dances-cell">
+                            
+                              @if($programRound->isDance)
+                            
+                                @foreach(($programRound->dances ?? []) as $danceKey => $programRoundDance)
+                            
+                                  {!! html()->hidden(
+                                      "{$programKey}DanceName[]",
+                                      $programRoundDance
+                                  ) !!}
+                            
+                                  @if($cmd == false)
+                            
+                                    @php
+                                      $dbRound = \App\Round::where(
+                                          'description',
+                                          trim($programRound->description)
+                                      )
+                                      ->where('dance', $programRoundDance)
+                                      ->first();
+                            
+                                      $isClosed = $dbRound !== null
+                                          && $dbRound->closed == 1;
+                                    @endphp
+                            
+                                    <label class="program-dance">
+                            
+                                      {!! html()->checkbox(
+                                          "{$programKey}{$programRoundDance}",
+                                          $isClosed,
+                                          1
+                                      ) !!}
+                            
+                                      <span>{{ $programRoundDance }}</span>
+                            
+                                    </label>
+                            
+                                  @else
+                            
+                                    <span class="program-dance">
+                                      {{ $programRoundDance }}
+                                    </span>
+                            
+                                  @endif
+                            
+                                @endforeach
+                            
+                              @endif
+                            
+                            </td>
+                          </tr>
                         @endforeach
-                      </td>
-                      @for($i = count($programRound->dances); $i < $maxDances; $i++)
-                        <td class="p-1">&nbsp;</td>
-                      @endfor
-                    @endif
-                  @endif
+                      </tbody>
+                    </table>
+                  </td>
                 </tr>
               @endforeach
             </tbody>
@@ -117,55 +242,72 @@
     <div class="row">
       <div class="col-lg-12">
         <div class="pull-right">
-          {!! html()->submit('Zatwierdź')->id('submitButton2')->class('btn btn-primary button-menu') !!}
+          {!! html()->submit('Zatwierdź')
+              ->id('submitButton2')
+              ->class('btn btn-primary button-menu') !!}
         </div>
       </div>
     </div>
 
     {!! html()->form()->close() !!}
 
-    {{-- Zachowanie sesji --}}
-    {{ session()->put('new_program', $program) }}
+    {{-- Zachowanie oryginalnego programu w sesji --}}
+    @php
+      session()->put('new_program', $program);
+    @endphp
+
   </div>
-  <!-- /#page-wrapper -->
+
 @stop
 
 @section('customScripts')
+
   <script>
     $(function() {
-      var removeIntent = false;
-      $("#sortable1").sortable({
-        connectWith: ".connectedSortable",
-        update: function(event, ui){
-          $(this).find('tr').each(function(i){
-            $(this).find('td:first').text(i+1);
+
+      function renumber() {
+        $('#sortable1 > tr.program-item').each(function(i) {
+          $(this).children('td.program-lp').text((i + 1) + '.');
+        });
+      }
+
+      $('#sortable1').sortable({
+
+        items: '> tr.program-item',
+        cancel: 'input, label, button, select, textarea',
+        axis: 'y',
+        placeholder: 'program-sortable-placeholder',
+        forcePlaceholderSize: true,
+
+        helper: function(event, tr) {
+
+          var $originals = tr.children();
+          var $helper = tr.clone();
+
+          $helper.children().each(function(index) {
+            $(this).width($originals.eq(index).width());
           });
+
+          return $helper;
         },
-        start: function(event, ui){
-          ui.item.css('background-color', '#F2F5A9');
-          ui.item.css('border-radius','8px');
-          ui.item.css('border','2px solid #428bca');
+
+        start: function(event, ui) {
+          ui.placeholder.height(ui.item.outerHeight());
+          ui.item.css('opacity', '0.7');
         },
-        over: function(event, ui){
-          removeIntent = false;
+
+        update: function(event, ui) {
+          renumber();
         },
-        out: function(event, ui){
-          removeIntent = true;
-        },
-        beforeStop: function(event, ui){
-          if(removeIntent) {
-            ui.item.remove();
-          };
-        },
-        stop: function(event, ui){
-          ui.item.css('border','');
-          ui.item.css('background-color','#E0F8E0');
-        },
+
+        stop: function(event, ui) {
+          ui.item.css('opacity', '');
+          renumber();
+        }
+
       }).disableSelection();
 
-      $('td').each(function(){
-        $(this).css('width', $(this).width() + 'px');
-      });
     });
   </script>
+
 @stop

@@ -330,10 +330,10 @@
             <div class="col-lg-12">              
               @if ($names)
                 @foreach ($names as $couple)
-                  <table class="table table-striped table-bordered couples-table fs-6 mb-1">
+                  <table class="table table-striped table-bordered couples-table mb-1">
                     <tbody class="btn-lblue-gray">
                       <tr>
-                        <td class="text-center align-middle" style="width: 10%;">
+                        <td class="text-center align-middle font-print-18pt" style="width: 10%;">
                           <strong>{{ $couple->number }}</strong>
                         </td>
                         <td style="width: 50%;">
@@ -411,7 +411,7 @@
                         </tr>
                       @endforeach
                     @else
-                      <tr class="font-14pt">
+                      <tr class="font-15pt">
                         <td class="text-center">
                           <strong>{{ $name }}</strong>
                         </td>
@@ -486,7 +486,7 @@
             tr { break-inside: avoid; }
             .text-center { text-align: center; }
             .font-14pt { font-size: 14pt; }
-          
+            .font-print-18pt { font-size: 18pt !important; }
             .dance-groups-table,
             .couples-table {
                 width: 100%;

@@ -11,7 +11,21 @@
   $couples    = is_array($couples ?? null) ? array_values($couples) : [];
   $couplesNo  = is_array($couplesNo ?? null) ? array_values($couplesNo) : [];
   $groupConst = is_array($groupConst ?? null) ? array_values($groupConst) : [];
-  $prgNo      = $noPrg;
+  $programNumbers = [];
+
+  foreach ($compressedProgram ?? [] as $programRound) {
+    $programNumbers[$programRound->description] = $programRound->noPrg;
+  }
+  $programPointClasses = [];
+
+  foreach (collect($compressedProgram ?? [])->groupBy('noPrg')->keys()->values() as $index => $lp) {
+      $programPointClasses[$lp] = $index % 2 === 0
+          ? 'point-odd'
+          : 'point-even';
+  }
+  
+  $lastProgramNo = null;
+  $currentPointClass = '';
 
   $lastDescription = null;
 @endphp
@@ -47,14 +61,47 @@
               @php
                 $desc = $roundDescriptions[$pos] ?? null;
                 $alt  = $roundAlternativeDescriptions[$pos] ?? '';
-              @endphp
-
+            
+                $prgNo = $programNumbers[$desc] ?? '';
+            
+                // Uwzględnienie skróconej nazwy KOMBINACJA
+                if ($prgNo === '' && $desc) {
+                    foreach ($programNumbers as $description => $number) {
+                        $shortDescription = str_ireplace(
+                            'KOMBINACJA',
+                            'Komb.',
+                            $description
+                        );
+            
+                        if ($shortDescription === $desc) {
+                            $prgNo = $number;
+                            break;
+                        }
+                    }
+                }
+                $newProgramPoint = $desc && (
+                    $lastProgramNo === null ||
+                    ($prgNo !== '' && $lastProgramNo !== $prgNo)
+                );
+                
+                if ($newProgramPoint) {
+                    $currentPointClass = $programPointClasses[$prgNo] ?? '';
+                }
+            @endphp
+              @if($newProgramPoint)
+              
+                  @if($lastProgramNo !== null)
+                      </div>
+                  @endif
+              
+                  <div class="wall-right-point {{ $currentPointClass }}">
+              
+                  @php $lastProgramNo = $prgNo; @endphp
+              
+              @endif
               @if($desc && $lastDescription !== $desc)
                 <h2 class="w_page-header mb-1">
                    <span class="lp-box fs-5">{{ $prgNo }}</span>
-                  @php
-                    $prgNo++;
-                  @endphp
 
                   {{ $alt !== '' ? $alt : $desc }}
 
@@ -102,7 +149,13 @@
                 </tbody>
               </table>
               @endif
+
             @endforeach
+
+            @if($lastProgramNo !== null)
+              </div>
+            @endif
+
           @endif
 
         </div>

@@ -162,9 +162,30 @@ body.wall-body::-webkit-scrollbar {
 }
 
 .wall-schedule-desc {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
+    display: table-cell;
+    vertical-align: middle !important;
+}
+
+/* Wspólna komórka Lp. */
+.wall-schedule-table .wall-schedule-lp {
+    width: 1%;
+    white-space: nowrap;
+    vertical-align: middle !important;
+    text-align: center;
+    padding: 3px 5px !important;
+}
+
+/* Komórki programu */
+.wall-schedule-table > tbody.wall-program-point > tr > td {
+    border: 0 !important;
+    box-shadow: none !important;
+}
+
+/* Opisy kategorii */
+.wall-schedule-table .desc-text {
+    white-space: normal;
+    word-break: break-word;
+    line-height: 1.2;
 }
 
 .wall-schedule-desc .lp-ball {
@@ -416,178 +437,210 @@ body.wall-body::-webkit-scrollbar {
   font-weight: bold;
 }
 
+/* === WALL – prawa strona, punkty programu === */
+
+.wall-right .wall-right-point {
+    background-color: var(--point-bg);
+    color: var(--point-color);
+    border-radius: 10px;
+    padding: 6px 8px;
+    margin-bottom: 6px;
+}
+
+/* Nagłówki kategorii */
+
+.wall-right-point .w_page-header {
+    color: var(--point-color) !important;
+    border-top: 1px solid currentColor;
+    padding-top: 6px;
+}
+
+/* Pierwsza kategoria w punkcie */
+
+.wall-right-point .w_page-header:first-child {
+    border-top: 0;
+    margin-top: 0;
+    padding-top: 0;
+}
+
+/* Nazwy tańców */
+
+.wall-right-point .w_page-header-dance {
+    color: var(--point-color) !important;
+    background: transparent !important;
+    opacity: 1;
+}
+
+/* Tabela grup startowych */
+
+.wall-right-point .couples-table {
+    color: var(--point-color);
+}
+
+.wall-right-point .couples-table td {
+    color: var(--point-color) !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+
+/* Numery startowe i oznaczenia grup */
+
+.wall-right-point .table-couples-main {
+    background: var(--point-color) !important;
+    color: var(--point-bg) !important;
+    border-radius: 8px;
+    padding: 3px 6px;
+}
+
+
+/* Nagłówek programu i informacje o czasie */
+.wall-left h1,
+.wall-left h3 {
+    color: inherit !important;
+    text-shadow: none !important;
+    font-weight: 700;
+}
+
+/* Czytelność opisów kategorii i tańców */
+.wall-schedule-table .desc-text,
+.wall-schedule-table .class_next {
+    color: var(--point-color) !important;
+    font-weight: 700;
+    text-shadow: none !important;
+    opacity: 1 !important;
+}
+
+/* Ekran konfiguracji WALLA */
+
+.wall-config {
+    color: #fff;
+    background-color: #000;
+}
+
+.wall-config > div:first-child h1 {
+    color: #fff !important;
+}
+
+.wall-config > div:first-child .text-muted {
+    color: #ccc !important;
+    background: transparent !important;
+}
+
+#wallPreviewTheme {
+    background-color: #000;
+    padding: 5px;
+    border: 1px solid #555;
+    border-radius: 10px;
+}
+
+#wallPreviewTheme .wall-layout-preview {
+    background-color: #000;
+}
 
 /* === THEMES (colorSet) ================================================= */
 
-/* 1: black/white */
-.theme-1 .wall-left,
-.theme-1 .wall-right {
-  background: #000;
-  color: #fff;
+/* === WALL – wspólne kolory punktów programu === */
+/* Czarno-biały */
+.theme-1 {
+    --wall-bg: #000;
+    --wall-color: #fff;
+
+    --point-odd-bg: #000;
+    --point-odd-color: #fff;
+    --point-even-bg: #fff;
+    --point-even-color: #000;
 }
 
-.theme-1 .w_page-header-dance,
-.theme-1 .table-couples-main {
-  background: #000;
-  color: #fff;
+/* Biało-czarny */
+.theme-2 {
+    --wall-bg: #fff;
+    --wall-color: #000;
+
+    --point-odd-bg: #fff;
+    --point-odd-color: #000;
+    --point-even-bg: #000;
+    --point-even-color: #fff;
 }
 
-.theme-1 .table-striped>tbody>tr:nth-of-type(odd)>* {
-  background-color: #000;
-  color: #fff;
+/* Żółto-niebieski */
+.theme-3 {
+    --wall-bg: darkblue;
+    --wall-color: #fff;
+
+    --point-odd-bg: darkblue;
+    --point-odd-color: #FFF44F;
+    --point-even-bg: #FFF44F;
+    --point-even-color: darkblue;
 }
 
-.theme-1 .table-striped>tbody>tr:nth-of-type(even)>* {
-  background-color: #fff;
-  color: #000;
+/* Złoto-burgund */
+.theme-4 {
+    --wall-bg: #35000F;
+    --wall-color: #fff;
+
+    --point-odd-bg: #800020;
+    --point-odd-color: #FFE5A0;
+    --point-even-bg: #FFE5A0;
+    --point-even-color: #800020;
 }
 
-/* 2: white/black */
-.theme-2 .wall-left,
-.theme-2 .wall-right {
-  background: #fff;
-  color: #000;
+/* ZW Arial */
+.theme-5 {
+    --wall-bg: darkblue;
+    --wall-color: #fff;
+
+    --point-odd-bg: #fff;
+    --point-odd-color: darkblue;
+    --point-even-bg: darkblue;
+    --point-even-color: #eee;
 }
 
-.theme-2 .w_page-header-dance,
-.theme-2 .table-couples-main {
-  background: #fff;
-  color: #000;
+/* Wybór kolorów punktu */
+.wall-layout .point-odd {
+    --point-bg: var(--point-odd-bg);
+    --point-color: var(--point-odd-color);
 }
 
-.theme-2 .table-striped>tbody>tr:nth-of-type(odd)>* {
-  background-color: #fff;
-  color: #000;
+.wall-layout .point-even {
+    --point-bg: var(--point-even-bg);
+    --point-color: var(--point-even-color);
 }
 
-.theme-2 .table-striped>tbody>tr:nth-of-type(even)>* {
-  background-color: #000;
-  color: #fff;
+/* Lewa strona – program */
+.wall-schedule-table > tbody.wall-program-point > tr > td {
+    background-color: var(--point-bg) !important;
+    color: var(--point-color) !important;
+    border: 0 !important;
+    box-shadow: none !important;
 }
 
-/* 3: Twoje darkblue/yellow */
-.theme-3 .wall-left {
-  background: darkblue;
-  color: #FFFCa0;
-  /*text-shadow: 3px 4px 4px #ddd;*/
-  font-family: Verdana, Arial, sans-serif;
-  font-weight: 700;
+/* Tło i kolor paneli – wszystkie motywy */
+
+.wall-layout,
+.wall-layout .wall-left,
+.wall-layout .wall-right {
+    background-color: var(--wall-bg, #000) !important;
+    color: var(--wall-color, #fff) !important;
 }
 
-.theme-3 .wall-right {
-  background: #FFFC00;
-  color: #000;
-  font-family: Arial, sans-serif;
-  font-weight: 700;
-  text-shadow: none;
+/* Nagłówki lewego panelu */
+
+.wall-left h1,
+.wall-left h2,
+.wall-left h3 {
+    color: var(--wall-color, #fff) !important;
+    text-shadow: none !important;
+}
+#wallPreviewTheme {
+    background-color: var(--wall-bg, #000);
+    color: var(--wall-color, #fff);
+    padding: 5px;
+    border: 1px solid #555;
+    border-radius: 10px;
 }
 
-.theme-3 .w_page-header {
-  color: darkblue;
-}
-
-.theme-3 .w_page-header-dance {
-  color: #ffffe0;
-  background: linear-gradient(to right, darkblue, blue, black, gold);
-}
-
-.theme-3 .table-couples-main {
-  color: #ffffe0;
-  background: linear-gradient(to right, #333, blue, #111);
-  border-radius: 8px;
-  padding: 3px 6px;
-}
-
-.theme-3 .table-striped>tbody>tr:nth-of-type(odd)>* {
-  background-color: #eee;
-  color: darkblue;
-}
-
-.theme-3 .table-striped>tbody>tr:nth-of-type(even)>* {
-  background-color: darkblue;
-  color: #eee;
-}
-
-/* 4: wariant “róż/brąz/złoto” (z Twojego) */
-.theme-4 .wall-left {
-  background: #7F525D;
-  color: #FCDFFF;
-  font-family: Verdana, Arial, sans-serif;
-  font-weight: 700;
-}
-
-.theme-4 .wall-right {
-  background: #FDD017;
-  color: #B87333;
-  font-family: Arial, sans-serif;
-  font-weight: 700;
-}
-
-.theme-4 .w_page-header {
-  color: #7F5217;
-}
-
-.theme-4 .w_page-header-dance {
-  color: #ffffe0;
-  background: linear-gradient(to right, #7F5217, goldenrod, #E56717);
-}
-
-.theme-4 .table-couples-main {
-  color: #ffffe0;
-  background: linear-gradient(to right, #7F5217, #E56717, #FFD801);
-  border-radius: 8px;
-  padding: 3px 6px;
-}
-
-.theme-4 .table-striped>tbody>tr:nth-of-type(odd)>* {
-  background-color: #FDD7E4;
-  color: #7D0552;
-}
-
-.theme-4 .table-striped>tbody>tr:nth-of-type(even)>* {
-  background-color: #7D0552;
-  color: #FDD7E4;
-}
-
-/* 5: “ekran” (Twoje centrum + inne fonty) */
-.theme-5 .wall-left {
-  background: darkblue;
-  color: #FFFC00;
-  font-family: Arial, sans-serif;
-  font-weight: 600;
-  text-shadow: none;
-}
-
-.theme-5 .wall-right {
-  background: #FFFC00;
-  color: #000;
-  font-family: Arial, sans-serif;
-  font-weight: 800;
-}
-
-.theme-5 .w_page-header {
-  color: darkblue;
-  font-family: Arial, sans-serif;
-}
-
-.theme-5 .w_page-header-dance {
-  color: darkblue;
-  background: #FFFC00;
-}
-
-.theme-5 .table-couples-main {
-  background: darkblue;
-  color: #fff;
-  border-radius: 8px;
-  padding: 3px 6px;
-}
-
-.theme-5 .table-striped>tbody>tr:nth-of-type(odd)>* {
-  background-color: #fff;
-  color: darkblue;
-}
-
-.theme-5 .table-striped>tbody>tr:nth-of-type(even)>* {
-  background-color: darkblue;
-  color: #eee;
+#wallPreviewTheme .wall-layout-preview {
+    background-color: var(--wall-bg, #000) !important;
+    color: var(--wall-color, #fff) !important;
 }

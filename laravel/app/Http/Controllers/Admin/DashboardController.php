@@ -341,69 +341,180 @@ class DashboardController extends Controller
         }
     }
 
+    private function getProgramItems(array $compressedProgram): array
+    {
+        $programItems = [];
+        $executionGroups = [];
+    
+        foreach ($compressedProgram as $index => $programRound) {
+    
+            $group = $programRound->executionGroup ?? null;
+    
+            if ($group !== null) {
+    
+                if (!isset($executionGroups[$group])) {
+    
+                    $executionGroups[$group] = count($programItems);
+    
+                    $programItems[] = [
+                        'executionGroup' => $group,
+                        'rounds' => [],
+                    ];
+                }
+    
+                $itemIndex = $executionGroups[$group];
+    
+            } else {
+    
+                $itemIndex = count($programItems);
+    
+                $programItems[] = [
+                    'executionGroup' => null,
+                    'rounds' => [],
+                ];
+            }
+    
+            $programRound->lp = $itemIndex + 1;
+    
+            $programItems[$itemIndex]['rounds'][$index] = $programRound;
+        }
+    
+        // Kolejność kategorii wewnątrz połączonego punktu
+        foreach ($programItems as &$item) {
+    
+            uasort($item['rounds'], function ($a, $b) {
+    
+                return [
+                    $a->executionSlot,
+                    $a->floor,
+                    $a->id,
+                ] <=> [
+                    $b->executionSlot,
+                    $b->floor,
+                    $b->id,
+                ];
+            });
+        }
+    
+        unset($item);
+    
+        return $programItems;
+    }
+
     private function getCompressedProgram()
     {
         $mainRounds = Round::orderBy('id')->get();
-
-        $compressedOrder = [];
         $rounds = [];
-
+    
+        // Grupowanie rekordów w poszczególne rundy
+        foreach ($mainRounds as $index => $round) {
+    
+            $key = serialize([
+                $round->description,
+                $round->floor ?? 'AB',
+                $round->executionGroup ?? null,
+                $round->executionSlot ?? 1,
+            ]);
+    
+            if (!isset($rounds[$key])) {
+                $rounds[$key] = [
+                    'round' => clone $round,
+                    'indexes' => [],
+                ];
+            }
+    
+            $rounds[$key]['indexes'][] = $index;
+        }
+    
+        // Ustalenie zakresu ręcznego order
         $firstIndex = PHP_INT_MAX;
         $lastIndex = 0;
-        foreach ($mainRounds as $programRound) {
-          if (in_array($programRound->description, $rounds)) {
-            continue;
-          }
-          foreach ($mainRounds as $index => $round) {
-            if ($programRound->description == $round->description) {
-              if (! in_array($programRound->description, $rounds)) {
-                $rounds[] = $programRound->description;
-              }
-              if ($index != count($compressedOrder)) {
-                if ($index < $firstIndex) {
-                  $firstIndex = count($compressedOrder);
-                }
-                $lastIndex = count($compressedOrder);
-              }
-              $compressedOrder[] = $index;
-            }
-          }
-        }
-
+    
         $compressedProgram = [];
-        foreach ($rounds as $roundDescription) {
-          $dances = [];
-          $programRound = false;
-          for ($i = 0; $i < count($compressedOrder); $i++) {
-            $round = $mainRounds[$compressedOrder[$i]];
-            if ($round->description != $roundDescription) {
-                continue;
+    
+        foreach ($rounds as $item) {
+    
+            $programRound = $item['round'];
+            $dances = [];
+    
+            foreach ($item['indexes'] as $index) {
+    
+                $round = $mainRounds[$index];
+    
+                $order = '';
+                $dances[] = [
+                    'dance'          => $round->dance,
+                    'closed'         => $round->closed,
+                    'danceId'        => $round->id,
+                    'order'          => $round->danceOrder ?? '',
+                    'presentationId' => $round->presentationId,
+                    'groups'         => $round->groups,
+                ];
             }
-            if ($programRound === false) {
-                $programRound = $mainRounds[$compressedOrder[$i]];
-            }
-            $order = '';
-            if ($compressedOrder[$i] >= $firstIndex - 1 && $compressedOrder[$i] <= $lastIndex + 1) {
-                $order = $compressedOrder[$i] - $firstIndex + 2;
-            }
-            $dances[] = ['dance' => $round->dance, 'closed' => $round->closed, 'danceId' => $round->id, 'order' => $order];
-          }
-          if ($programRound !== false) {
-            $programRound->isFinal = false;
+    
             $programRound->dances = $dances;
-
-            $description = mb_strtoupper($programRound->description ?? '', 'UTF-8');
-            $alternativeDescription = mb_strtoupper($programRound->alternative_description ?? '', 'UTF-8');
-            if (
+    
+            // Parametry wykonania rundy
+            $programRound->floor = $programRound->floor ?? 'AB';
+            $programRound->executionGroup = $programRound->executionGroup ?? null;
+            $programRound->executionSlot = $programRound->executionSlot ?? 1;
+    
+            // Pierwsze wykonanie muzyczne danej rundy
+            $presentationIds = array_filter(
+                array_column($dances, 'presentationId'),
+                fn($id) => $id !== null
+            );
+    
+            $programRound->firstPresentationId = !empty($presentationIds)
+                ? min($presentationIds)
+                : null;
+    
+            // Rozpoznanie finału
+            $description = mb_strtoupper(
+                $programRound->description ?? '',
+                'UTF-8'
+            );
+    
+            $alternativeDescription = mb_strtoupper(
+                $programRound->alternative_description ?? '',
+                'UTF-8'
+            );
+    
+            $programRound->isFinal =
                 str_starts_with($description, 'FIN') ||
                 str_contains($description, 'WSTĘPNA') ||
-                str_contains($alternativeDescription, 'OCEN')
-            ) 
-                $programRound->isFinal = true;
-            
+                str_contains($alternativeDescription, 'OCEN');
+    
             $compressedProgram[] = $programRound;
-          }
         }
+    
+        // Sortowanie rund według wykonań muzycznych,
+        // jeżeli cały program posiada presentationId
+        $hasPresentations = !empty($compressedProgram);
+    
+        foreach ($compressedProgram as $round) {
+            if ($round->firstPresentationId === null) {
+                $hasPresentations = false;
+                break;
+            }
+        }
+    
+        if ($hasPresentations) {
+    
+            usort($compressedProgram, function ($a, $b) {
+    
+                return [
+                    $a->firstPresentationId,
+                    $a->executionSlot,
+                    $a->id,
+                ] <=> [
+                    $b->firstPresentationId,
+                    $b->executionSlot,
+                    $b->id,
+                ];
+            });
+        }
+    
         return $compressedProgram;
     }
 
@@ -442,46 +553,87 @@ class DashboardController extends Controller
       return strtr($tekst, "\xa1\xa6\xac\xb1\xb6\xbc", "\xa5\x8c\x8f\xb9\x9c\x9f");
     }
 
+    private function getExecutionMarker($round): string
+    {
+        $floor = $round->floor ?? 'AB';
+        $group = $round->executionGroup ?? null;
+        $slot = $round->executionSlot ?? 1;
+    
+        if ($group !== null) {
+            return ' {'.$floor.':'.$group.':'.$slot.'}';
+        }
+        if ($floor !== 'AB') {
+            return ' {'.$floor.'}';
+        }
+        return '';
+    }
+    
     public function saveProgram($fileName, $Program, $type)
     {
         $tournamentDirectory = Cache::get('tournamentDirectory');
-        $reportFile = @fopen($tournamentDirectory.'/'.trim($fileName).'.csv', 'w');
+        $reportFile = @fopen(
+            $tournamentDirectory.'/'.trim($fileName).'.csv', 'w'
+        );
         if ($reportFile === false) {
-          return false;
+            return false;
         }
-        $content = 'Program_turnieju';
-        foreach ($Program as $round) {
-          if( $type == 'old' )
-            $content = $content."\r\n".';9'.$round->roundName.' '.$round->categoryName.' '.$round->className.' '.$round->styleName;
-          else
-            $content = $content."\r\n".';9'.$round->description;
+        $layout = DB::table('layout')->first();
 
-            if ($round->isDance == 1) {
-              $content = $content.' (';
-              if ($type === 'new') {
-                for ($i = 0; $i < count($round->dances); $i++) {
-                  $content = $content.' '.$round->dances[$i]['dance'];
-                }
-              } else {
-                for ($i = 0; $i < count($round->dances); $i++) {
-                  $content = $content.' '.$round->dances[$i];
-                }
-              }
-              $content = $content.' )';
+        $content = implode(';', [
+          'Program_turnieju',
+            $layout->startTime ?? '10:00:00',
+            $layout->durationRound ?? 105,
+            $layout->durationFinal ?? 110,
+            $layout->parameter1 ?? '10',
+            $layout->parameter2 ?? '15',
+        ]);
+        foreach ($Program as $round) {
+            if ($type == 'old') {
+                $content .= "\r\n".';9'.$round->roundName.' '.
+                    $round->categoryName.' '.
+                    $round->className.' '.
+                    $round->styleName;
+            } 
+            else {
+              $content .= "\r\n".';9'.$round->description;
             }
-            if( !empty($round->alternative_description) )
-              $content = $content.'['.$round->alternative_description.']';
+    
+            // Tańce
+            if ($round->isDance == 1) {
+                $content .= ' (';
+                if ($type === 'new') {
+                  foreach (($round->dances ?? []) as $dance) {
+                    $content .= ' '.$dance['dance'];
+                  }
+                } 
+                else {
+                  foreach (($round->dances ?? []) as $dance) {
+                    $content .= ' '.$dance;
+                  }
+                }
+                $content .= ' )';
+            }
+
+            $altDescription = $round->alternative_description
+                ?? $round->alt_description
+                ?? '';
+    
+            if (!empty($altDescription)) {
+                $content .= '['.$altDescription.']';
+            }
+            $content .= $this->getExecutionMarker($round);
         }
-        // conversion trick for windows-1250, first step to 8859-2
+        // Konwersja kodowania
         $content = mb_convert_encoding($content, 'ISO-8859-2');
-        // doesn't support windows-1250, 2-nd step needed additional conversion
         $content = $this->ISO88592_2_WIN1250($content);
+    
         $length = strlen($content);
         $written = fwrite($reportFile, $content, $length);
+    
+        fclose($reportFile);
         if ($written === false || $written != $length) {
           return false;
         }
-
         return true;
     }
 
@@ -512,236 +664,491 @@ class DashboardController extends Controller
 
     public function showProgram()
     {
-      $program = Round::all();
-
-      //$mainRounds = Round::orderBy('id')->groupBy('description')->get();
-      $allAdditionalRounds = $this->tournamentHelper->getAdditionalRounds();
-      $additionalRounds = [];
-      $times = [];
-      $compressedProgram = $this->getCompressedProgram();
-      $layoutData = Layout::get();
-
-      if (count($program) > 0) {
-          if ($program[0]->closed == '1') {// first dance closed => probably program started, use current time
-            $definedTime = Carbon::now('Europe/Warsaw');
-          } 
-          else {
-            $definedTime = Carbon::createFromFormat('H:i', $layoutData[0]->startTime)->addMinutes((int)$layoutData[0]->parameter1);
-          }
-      } 
-      else {
-        $definedTime = Carbon::createFromFormat('H:i', $layoutData[0]->startTime)->addMinutes((int)$layoutData[0]->parameter1);
-      }
+        $program = Round::orderBy('id')->get();
     
-      $flag = 0;
-      $baseRounds = $this->tournamentHelper->getBaseRounds();
-      $previousRounds = [];
-      $lp = 0;
-      foreach ($compressedProgram as $index => $programRound) {
-        $lp++;
-        $src = $programRound->description;
-        $srcUpper = mb_strtoupper($src, 'UTF-8');
-        $couples = false;
-        $round = false;
-        $categoryKey = null;
-      
-        // Check break or show
-        $bBreak = mb_strpos($srcUpper, 'PRZERWA') !== false ||
-                  mb_strpos($srcUpper, 'ROZDANIE') !== false ||
-                  mb_strpos($srcUpper, 'ROZPOCZĘCIE') !== false ||
-                  mb_strpos($srcUpper, 'ZAKOŃCZENIE') !== false ||
-                  mb_strpos($srcUpper, 'OGŁOSZENIE') !== false ||
-                  mb_strpos($srcUpper, 'WYNIKI') !== false ||
-                  str_starts_with($srcUpper, 'POKAZ');
-      
-        if (!$bBreak) {
-          // Show round - check preliminary or final round
-          if (($pos = mb_strpos($srcUpper, 'POKAZOWA')) !== false) {
-            $suffix = mb_substr($src, $pos + 8, null, 'UTF-8');
-            $src = 'Wstępna'.$suffix;
-            $round = $this->tournamentHelper->getRound($src);
-      
-            if (!$round) {
-              $round = $this->tournamentHelper->getRound('Finał'.$suffix);
-            }
-          } 
-          else {
-            $round = $this->tournamentHelper->getRound($src);
-          }
-      
-          $srcUpper = mb_strtoupper($src, 'UTF-8');
-          $roundType = preg_match('/^\s*1\/(\d+)/', $src, $matches) ? (int)$matches[1] : 0;
-      
-          // Round already exists
-          if ($round) {
-            $couples = $round->NumberOfCouples ?: false;
-          } 
-          else {
-            $couples = -1000;
-          }
-      
-          foreach ($baseRounds ?: [] as $baseRound) {
-            $descBase = mb_strtoupper(
-                $baseRound->categoryName.' '.
-                $baseRound->className.' '.
-                $baseRound->styleName,
-                'UTF-8'
-            );
-      
-            // Skip other categories
-            if (mb_strpos($srcUpper, $descBase) === false)
-              continue;
-      
-            $categoryKey = $descBase;
-            // Combination - common key for ST and LA
-            if (mb_strpos($categoryKey, 'KOMBINACJA') !== false) {
-              $categoryKey = preg_replace('/\s+(ST(D)?|LA(T)?)\s*$/u', '', $categoryKey);
-            }
-      
-            // Check base round only if round does not exist
-            if (!$round) {
-              $desc = mb_strtoupper( $baseRound->roundName.' '.$descBase, 'UTF-8' );
-      
-              $roundBase = preg_match('/^\s*1\/(\d+)/', $desc, $matches) ? (int)$matches[1] : 0;
-              // Same round as base round
-              if (mb_strpos($srcUpper, $desc) !== false) {
-                $couples = $baseRound->closeRegistration != 'T' ? -$baseRound->baseNumberOfCouples : false;
-              }
-              // Earlier round than base round - not required
-              elseif ($roundType > $roundBase) {
-                $couples = -1000;
-              }
-              // Later round - reference to previous program point
-              else {
+        $allAdditionalRounds = $this->tournamentHelper->getAdditionalRounds();
+        $additionalRounds = [];
+    
+        $compressedProgram = $this->getCompressedProgram();
+        $programItems = $this->getProgramItems($compressedProgram);
+    
+        $layout = Layout::first();
+    
+        $times = [];
+        $itemTimes = [];
+        $presentationTimes = [];
+    
+        // Ustalenie czasu rozpoczęcia
+        if ($program->isNotEmpty() && $program[0]->closed == '1') {
+    
+            $definedTime = Carbon::now('Europe/Warsaw');
+    
+        } else {
+    
+            $definedTime = Carbon::createFromFormat(
+                'H:i',
+                substr($layout->startTime, 0, 5),
+                'Europe/Warsaw'
+            )->addMinutes((int) $layout->parameter1);
+        }
+    
+        // Aktualne wykonanie muzyczne
+        $currentPresentationId = $program
+            ->where('closed', 0)
+            ->where('isDance', 1)
+            ->whereNotNull('presentationId')
+            ->min('presentationId');
+    
+        // Dane dotyczące rund i uczestników
+        $baseRounds = $this->tournamentHelper->getBaseRounds();
+        $previousRounds = [];
+    
+        foreach ($programItems as $itemIndex => $item) {
+    
+            $lp = $itemIndex + 1;
+    
+            foreach ($item['rounds'] as $index => $programRound) {
+    
+                $src = $programRound->description;
+                $srcUpper = mb_strtoupper($src, 'UTF-8');
+    
                 $couples = false;
-                foreach ($previousRounds[$categoryKey] ?? [] as $type => $point) {
-                  if ($type > $roundType) {
-                    $couples = -1000 - $point;
-                  }
+                $round = false;
+                $categoryKey = null;
+    
+                // Rozpoznanie przerwy lub pokazu
+                $bBreak =
+                    mb_strpos($srcUpper, 'PRZERWA') !== false ||
+                    mb_strpos($srcUpper, 'ROZDANIE') !== false ||
+                    mb_strpos($srcUpper, 'ROZPOCZĘCIE') !== false ||
+                    mb_strpos($srcUpper, 'ZAKOŃCZENIE') !== false ||
+                    mb_strpos($srcUpper, 'OGŁOSZENIE') !== false ||
+                    mb_strpos($srcUpper, 'WYNIKI') !== false ||
+                    str_starts_with($srcUpper, 'POKAZ');
+    
+                if (!$bBreak) {
+    
+                    // Runda pokazowa
+                    if (($pos = mb_strpos($srcUpper, 'POKAZOWA')) !== false) {
+    
+                        $suffix = mb_substr(
+                            $src,
+                            $pos + 8,
+                            null,
+                            'UTF-8'
+                        );
+    
+                        $src = 'Wstępna'.$suffix;
+    
+                        $round = $this->tournamentHelper->getRound($src);
+    
+                        if (!$round) {
+                            $round = $this->tournamentHelper->getRound(
+                                'Finał'.$suffix
+                            );
+                        }
+    
+                    } else {
+    
+                        $round = $this->tournamentHelper->getRound($src);
+                    }
+    
+                    $srcUpper = mb_strtoupper($src, 'UTF-8');
+    
+                    $roundType = preg_match('/^\s*1\/(\d+)/', $src, $matches)
+                        ? (int) $matches[1]
+                        : 0;
+    
+                    // Runda istnieje
+                    if ($round) {
+                        $couples = $round->NumberOfCouples ?: false;
+                    } else {
+                        $couples = -1000;
+                    }
+    
+                    foreach ($baseRounds ?: [] as $baseRound) {
+    
+                        $descBase = mb_strtoupper(
+                            $baseRound->categoryName.' '.
+                            $baseRound->className.' '.
+                            $baseRound->styleName,
+                            'UTF-8'
+                        );
+    
+                        // Pomijamy inne kategorie
+                        if (mb_strpos($srcUpper, $descBase) === false) {
+                            continue;
+                        }
+    
+                        $categoryKey = $descBase;
+    
+                        // Kombinacja - wspólny klucz dla ST i LA
+                        if (mb_strpos($categoryKey, 'KOMBINACJA') !== false) {
+    
+                            $categoryKey = preg_replace(
+                                '/\s+(ST(D)?|LA(T)?)\s*$/u',
+                                '',
+                                $categoryKey
+                            );
+                        }
+    
+                        // Sprawdzamy rundę bazową,
+                        // jeżeli bieżąca jeszcze nie istnieje
+                        if (!$round) {
+    
+                            $desc = mb_strtoupper(
+                                $baseRound->roundName.' '.$descBase,
+                                'UTF-8'
+                            );
+    
+                            $roundBase = preg_match(
+                                '/^\s*1\/(\d+)/',
+                                $desc,
+                                $matches
+                            ) ? (int) $matches[1] : 0;
+    
+                            // Runda identyczna z bazową
+                            if (mb_strpos($srcUpper, $desc) !== false) {
+    
+                                $couples = $baseRound->closeRegistration != 'T'
+                                    ? -$baseRound->baseNumberOfCouples
+                                    : false;
+    
+                            // Runda wcześniejsza niż bazowa
+                            } elseif ($roundType > $roundBase) {
+    
+                                $couples = -1000;
+    
+                            // Runda późniejsza - odwołanie do poprzedniego LP
+                            } else {
+    
+                                $couples = false;
+    
+                                foreach (
+                                    $previousRounds[$categoryKey] ?? []
+                                    as $type => $point
+                                ) {
+                                    if ($type > $roundType) {
+                                        $couples = -1000 - $point;
+                                    }
+                                }
+                            }
+                        }
+    
+                        break;
+                    }
+    
+                    // Zapamiętanie rundy dla kolejnych punktów programu
+                    if ($categoryKey !== null && $couples !== -1000) {
+    
+                        $previousRounds[$categoryKey][$roundType] = $lp;
+                    }
                 }
-              }
-            }
-            break;
-          }
-      
-          // Remember current valid round for the next round
-          if ($categoryKey !== null && $couples !== -1000) {
-            $previousRounds[$categoryKey][$roundType] = $lp;
-          }   
-        }
-      
-        $compressedProgram[$index]->couples = $couples;
-      
-        // Calculate round duration
-        $counter = 0;
-      
-        foreach ($programRound->dances as $dance) {
-          if ($dance['closed'] == '0') {
-            if ($bBreak) {
-              $counter = $dance['dance'] ? (int)$dance['dance'] : 10;
-              break;
-            }
-            $counter += $programRound->groups;
-          } 
-          else {
-            $flag = 1;
-          }
-        }
-      
-        if ($counter > 0) {
-          if ($flag == 1)
-            $flag = 2;
-      
-          $times[] = $definedTime->format('H:i');
-      
-          if ($bBreak) {
-            $definedTime = $definedTime->addMinutes((int)$counter);
-          } 
-          else {
-            $duration = $programRound->isFinal ? $layoutData[0]->durationFinal : $layoutData[0]->durationRound;
-
-            $seconds = (int)$duration * (int)$counter;
-            $definedTime = $definedTime->addSeconds($seconds);
-          }
-        } 
-        else {
-          $times[] = '';
-        }
-      }
-      
-      if (count($compressedProgram) > 0) { // exist rounds
-        $times[] = $definedTime->addMinutes((int)$layoutData[0]->parameter2)->Format('H:i');
-      }
-  
-      foreach ($allAdditionalRounds as $round) {
-        if ($this->isBasicRoundInProgram($round->roundId, $compressedProgram) && ! $this->isAdditionalRoundInProgram($round->roundId, $compressedProgram))
-          $additionalRounds[] = $round;
-      }
-  
-      $scheduleParts = $this->tournamentHelper->getPartsCSV();
-      $PartsNo = [];
-      $PartsStr = 'BLOK - ';
-      foreach ($compressedProgram as $round) {
-        foreach ($scheduleParts as $category) {
-          if (mb_strpos(mb_strtoupper($round->description, 'UTF-8'), mb_strtoupper($category->name, 'UTF-8')) !== false) {
-            if (! in_array($category->part, $PartsNo)) {
-              $PartsNo[] = $category->part;
-              if( count($PartsNo) == 1 )
-                $PartsStr .= $category->part;
-              else
-                $PartsStr .= ', '.$category->part;
-            }
-          }
-        }
-      }
-  
-      $rounds = $this->tournamentHelper->getBaseRounds();
-      $categoriesName = [];
-      $roundNames = [];
-      $additionalNames = [];
-      if ($rounds) {
-        foreach ($rounds as $round) {
-          if (! in_array($round->categoryName.' '.$round->className.' '.$round->styleName, $categoriesName, true)) {
-              $description = $round->categoryName.' '.$round->className.' '.$round->styleName.' ( ';
-              for ($i = 0; $i < count($round->dances); $i++) {
-                $description = $description.$round->dances[$i].' ';
-              }
-              $description = $description.')';
-              $categoriesName[] = $description;
+    
+                // Dane pomocnicze dla widoku i obliczania czasu
+                $programRound->couples = $couples;
+                $programRound->lp = $lp;
+                $programRound->isBreak = $bBreak;
+    
+                $compressedProgram[$index] = $programRound;
             }
         }
-        $categoriesName = array_unique($categoriesName);
-        asort($categoriesName);
-        $categoriesNames = array_combine($categoriesName, $categoriesName);
-  
-        $roundNames['1/32 Finału'] = '1/32 Finału';
-        $roundNames['1/16 Finału'] = '1/16 Finału';
-        $roundNames['1/8 Finału'] = '1/8 Finału';
-        $roundNames['1/4 Finału'] = '1/4 Finału';
-        $roundNames['1/2 Finału'] = '1/2 Finału';
-        $roundNames['Finał'] = 'Finał';
-        $roundNames['Runda Pokazowa'] = 'Runda Pokazowa';
-        $roundNames['sh_br'] = 'Pokaz/Przerwa';
-        //$roundNames['my'] = 'Zdefiniuj własną:';
-  
-        $additionalNames[' '] = ' ';
-        $additionalNames['Dodatkowa'] = 'Dodatkowa';
-        $additionalNames['Baraż'] = 'Baraż';
-      } 
-      else {// no rounds?/ impossible, maybe directory was changed
-        return view('admin.tournamentChooser');
-      }
-  
-      return view('admin.program')
-          ->with('program', $program)
-          ->with('compressedProgram', $compressedProgram)
-          ->with('additionalRounds', collect($additionalRounds))
-          ->with('roundNames', $roundNames)
-          ->with('categoriesNames', $categoriesNames)
-          ->with('additNames', $additionalNames)
-          ->with('layout', $layoutData[0])
-          ->with('times', $times)
-          ->with('parts', $PartsStr);
+    
+        // ==========================================================
+        // OBLICZANIE CZASU PROGRAMU
+        // ==========================================================
+    
+        $totalDuration = 0;
+    
+        foreach ($programItems as $itemIndex => $item) {
+    
+            $presentations = [];
+            $roundPresentationKeys = [];
+    
+            // Zebranie wszystkich wykonań muzycznych danego punktu
+            foreach ($item['rounds'] as $index => $programRound) {
+    
+                $roundPresentationKeys[$index] = [];
+    
+                foreach ($programRound->dances as $dance) {
+    
+                    // Zakończone tańce nie wpływają na pozostały czas
+                    if ($dance['closed'] != '0') {
+                        continue;
+                    }
+    
+                    $presentationId = $dance['presentationId'] ?? null;
+    
+                    // Dla starszych rekordów bez presentationId
+                    // używamy indywidualnego danceId
+                    $presentationKey = $presentationId !== null
+                        ? 'P_'.$presentationId
+                        : 'D_'.$dance['danceId'];
+    
+                    // Obliczenie czasu wykonania
+                    if ($programRound->isBreak) {
+    
+                        $minutes = !empty($dance['dance'])
+                            ? (int) $dance['dance']
+                            : 10;
+    
+                        $seconds = $minutes * 60;
+    
+                    } else {
+    
+                        $duration = $programRound->isFinal
+                            ? (int) $layout->durationFinal
+                            : (int) $layout->durationRound;
+    
+                        $groups = (int) (
+                            $dance['groups'] ?? $programRound->groups
+                        );
+    
+                        $seconds = $duration * $groups;
+                    }
+    
+                    if (!isset($presentations[$presentationKey])) {
+    
+                        $presentations[$presentationKey] = [
+                            'presentationId' => $presentationId,
+                            'danceId'        => $dance['danceId'],
+                            'seconds'        => $seconds,
+                        ];
+    
+                    } else {
+    
+                        // Kategorie tańczące równocześnie:
+                        // czas liczymy tylko raz
+                        $presentations[$presentationKey]['seconds'] = max(
+                            $presentations[$presentationKey]['seconds'],
+                            $seconds
+                        );
+                    }
+    
+                    $roundPresentationKeys[$index][] = $presentationKey;
+    
+                    // Dla przerwy wystarczy jeden rekord
+                    if ($programRound->isBreak) {
+                        break;
+                    }
+                }
+            }
+    
+            // Kolejność rzeczywistych wykonań muzycznych
+            uasort($presentations, function ($a, $b) {
+    
+                if (
+                    $a['presentationId'] !== null &&
+                    $b['presentationId'] !== null
+                ) {
+                    return $a['presentationId'] <=> $b['presentationId'];
+                }
+    
+                if ($a['presentationId'] !== null) {
+                    return -1;
+                }
+    
+                if ($b['presentationId'] !== null) {
+                    return 1;
+                }
+    
+                return $a['danceId'] <=> $b['danceId'];
+            });
+    
+            // Czas rozpoczęcia całego punktu programu
+            $itemTimes[$itemIndex] = !empty($presentations)
+                ? $definedTime->format('H:i')
+                : '';
+    
+            $itemDuration = 0;
+            $itemPresentationTimes = [];
+    
+            // Naliczanie czasu każdego wykonania tylko raz
+            foreach ($presentations as $key => $presentation) {
+    
+                $time = $definedTime->format('H:i');
+    
+                $itemPresentationTimes[$key] = $time;
+                $presentationTimes[$key] = $time;
+    
+                $seconds = $presentation['seconds'];
+    
+                $definedTime->addSeconds($seconds);
+    
+                $itemDuration += $seconds;
+            }
+    
+            // Czasy rozpoczęcia poszczególnych kategorii
+            // Zachowujemy kompatybilność z dotychczasowym $times
+            foreach ($item['rounds'] as $index => $programRound) {
+    
+                $times[$index] = '';
+    
+                foreach ($presentations as $key => $presentation) {
+    
+                    if (in_array(
+                        $key,
+                        $roundPresentationKeys[$index],
+                        true
+                    )) {
+    
+                        $times[$index] = $itemPresentationTimes[$key];
+    
+                        break;
+                    }
+                }
+            }
+    
+            // Dodatkowe informacje o punkcie programu
+            $programItems[$itemIndex]['time'] = $itemTimes[$itemIndex];
+            $programItems[$itemIndex]['duration'] = $itemDuration;
+            $programItems[$itemIndex]['presentationCount'] = count(
+                $presentations
+            );
+    
+            $totalDuration += $itemDuration;
+        }
+    
+        // Zakończenie turnieju
+        $endTime = '';
+    
+        if (!empty($compressedProgram)) {
+    
+            $endTime = $definedTime
+                ->addMinutes((int) $layout->parameter2)
+                ->format('H:i');
+    
+            // Kompatybilność ze starym widokiem
+            $times[count($compressedProgram)] = $endTime;
+    
+            // Zakończenie według nowych punktów programu
+            $itemTimes[count($programItems)] = $endTime;
+        }
+    
+        ksort($times);
+    
+        // ==========================================================
+        // RUNDY DODATKOWE
+        // ==========================================================
+    
+        foreach ($allAdditionalRounds ?: [] as $round) {
+    
+            if (
+                $this->isBasicRoundInProgram(
+                    $round->roundId,
+                    $compressedProgram
+                ) &&
+                !$this->isAdditionalRoundInProgram(
+                    $round->roundId,
+                    $compressedProgram
+                )
+            ) {
+                $additionalRounds[] = $round;
+            }
+        }
+    
+        // ==========================================================
+        // NUMERY BLOKÓW
+        // ==========================================================
+    
+        $scheduleParts = $this->tournamentHelper->getPartsCSV();
+    
+        $PartsNo = [];
+    
+        foreach ($compressedProgram as $round) {
+            foreach ($scheduleParts ?: [] as $category) {
+                if (
+                    mb_strpos(
+                        mb_strtoupper($round->description, 'UTF-8'),
+                        mb_strtoupper($category->name, 'UTF-8')
+                    ) !== false
+                ) {
+                    if (!in_array($category->part, $PartsNo)) {
+                        $PartsNo[] = $category->part;
+                    }
+                }
+            }
+        }
+    
+        $PartsStr = 'BLOK - '.implode(', ', $PartsNo);
+    
+        // ==========================================================
+        // LISTA KATEGORII I RUND
+        // ==========================================================
+    
+        $rounds = $baseRounds;
+    
+        $categoriesName = [];
+        $roundNames = [];
+        $additionalNames = [];
+    
+        if ($rounds) {
+          $musicProgram = $this->getMusicProgram($programItems);
+            foreach ($rounds as $round) {
+    
+                $description =
+                    $round->categoryName.' '.
+                    $round->className.' '.
+                    $round->styleName.' ( ';
+    
+                foreach ($round->dances as $dance) {
+    
+                    $description .= $dance.' ';
+                }
+    
+                $description .= ')';
+    
+                $categoriesName[] = $description;
+            }
+    
+            $categoriesName = array_unique($categoriesName);
+    
+            asort($categoriesName);
+    
+            $categoriesNames = array_combine(
+                $categoriesName,
+                $categoriesName
+            );
+    
+            $roundNames['1/32 Finału'] = '1/32 Finału';
+            $roundNames['1/16 Finału'] = '1/16 Finału';
+            $roundNames['1/8 Finału'] = '1/8 Finału';
+            $roundNames['1/4 Finału'] = '1/4 Finału';
+            $roundNames['1/2 Finału'] = '1/2 Finału';
+            $roundNames['Finał'] = 'Finał';
+            $roundNames['Runda Pokazowa'] = 'Runda Pokazowa';
+            $roundNames['sh_br'] = 'Pokaz/Przerwa';
+    
+            $additionalNames[' '] = ' ';
+            $additionalNames['Dodatkowa'] = 'Dodatkowa';
+            $additionalNames['Baraż'] = 'Baraż';
+    
+        } else {
+    
+            return view('admin.tournamentChooser');
+        }
+    
+        // ==========================================================
+        // WIDOK
+        // ==========================================================
+    
+        return view('admin.program')
+            ->with('program', $program)
+            ->with('compressedProgram', $compressedProgram)
+            ->with('programItems', $programItems)
+            ->with('additionalRounds', collect($additionalRounds))
+            ->with('roundNames', $roundNames)
+            ->with('categoriesNames', $categoriesNames)
+            ->with('additNames', $additionalNames)
+            ->with('layout', $layout)
+            ->with('times', $times)
+            ->with('itemTimes', $itemTimes)
+            ->with('presentationTimes', $presentationTimes)
+            ->with('currentPresentationId', $currentPresentationId)
+            ->with('totalDuration', $totalDuration)
+            ->with('endTime', $endTime)
+            ->with('parts', $PartsStr)
+            ->with('musicProgram', $musicProgram);
     }
 
     public function newProgram()
@@ -926,53 +1333,69 @@ class DashboardController extends Controller
         $ProgramCombination = [];
         $both = false;
         foreach ($Program as $index => $round) {
-          if ($both == true) {
-              unset($Program[$index]);
+          if ($both) {
+            unset($Program[$index]);
+            $both = false;
+            continue;
+          }
+          // Odczyt numeru rundy, niezależnie od liczby cyfr
+          if( !preg_match('/^\s*1\/(\d+)/u', $round->roundName, $matches)
+              || in_array( mb_strtoupper($round->className, 'UTF-8'), $classOneRoundOnly )
+          ) {
+            continue;
+          }
+          $round_no = (int) $matches[1];
+          // Numer rundy musi być potęgą liczby 2 i większy od 1
+          if ($round_no < 2 || ($round_no & ($round_no - 1)) !== 0) {
+            \Log::warning('Nieprawidłowy numer rundy', [
+                'roundName' => $round->roundName,
+                'description' => $round->description,
+                'round_no' => $round_no
+            ]);
+            continue;
+          }
+          $both = mb_stripos( trim($round->styleName), 'KOMBINACJA', 0, 'UTF-8' ) !== false;
+          if ($both && !isset($Program[$index + 1])) {
+              \Log::warning('Brak drugiej rundy kombinacji', [ 'description' => $round->description ]);
               $both = false;
-
               continue;
           }
-          // echo "<script> console.log({$index})</script>";
-          // $var = json_encode($round,JSON_UNESCAPED_UNICODE);
-          // echo "<script> console.log({$var})</script>";
-          if (mb_strpos($round->roundName, '1/') !== false && ! in_array(mb_strtoupper($round->className, 'UTF-8'), $classOneRoundOnly)) { // add next rounds, up to final except Srebro, Brąz classes
-            $round_no = intval(mb_substr($round->roundName, 2, 2));
-            if (mb_strpos(mb_strtoupper(trim($round->styleName), 'UTF-8'), 'KOMBINACJA') !== false) {
-                $both = true;
-            }
-            $round_copy = clone $Program[$index];
-            if ($both == true) {
-                $round_copy2 = clone $Program[$index + 1];
-            } // should be next round with Latin
-            unset($Program[$index]);
-            $ProgramCombination[] = $round_copy;
-            if ($both == true) {
-                $ProgramCombination[] = $round_copy2;
-            }
-            do {
-              $round_no = ($round_no / 2);
-              $new_round = clone $round_copy;
 
-              if ($round_no == 1) {
-                  $new_round->roundName = 'Finał';
-              } else {
-                  $new_round->roundName = '1/'.$round_no.' Finału';
-              }
-              $name = $new_round->roundName.' '.$round_copy->categoryName.' '.$round_copy->className.' '.$round_copy->styleName;
-              $new_round->description = $name;
-              $ProgramCombination[] = $new_round;
-              if ($both == true) {
-                $new_round2 = clone $round_copy2;
-                if ($round_no == 1) {
-                    $new_round2->roundName = 'Finał';
-                } else {
-                    $new_round2->roundName = '1/'.$round_no.' Finału';
-                }
-                $name = $new_round2->roundName.' '.$round_copy2->categoryName.' '.$round_copy2->className.' '.$round_copy2->styleName;
-                $new_round2->description = $name;
-                $ProgramCombination[] = $new_round2;
-              }
-            } while ($round_no != 1);
+          $round_copy = clone $round;
+          if ($both) {
+            $round_copy2 = clone $Program[$index + 1];
+          }
+
+          unset($Program[$index]);
+          $ProgramCombination[] = $round_copy;
+          if ($both) {
+            $ProgramCombination[] = $round_copy2;
+          }
+        
+          // Generowanie kolejnych rund aż do finału
+          while ($round_no > 1) {
+            $round_no = intdiv($round_no, 2);
+            $roundName = $round_no == 1 ? 'Finał' : '1/'.$round_no.' Finału';
+            $new_round = clone $round_copy;
+            $new_round->roundName = $roundName;
+            $new_round->description =
+                $roundName.' '.
+                $round_copy->categoryName.' '.
+                $round_copy->className.' '.
+                $round_copy->styleName;
+        
+            $ProgramCombination[] = $new_round;
+            if ($both) {
+              $new_round2 = clone $round_copy2;
+              $new_round2->roundName = $roundName;
+              $new_round2->description =
+                  $roundName.' '.
+                  $round_copy2->categoryName.' '.
+                  $round_copy2->className.' '.
+                  $round_copy2->styleName;
+        
+              $ProgramCombination[] = $new_round2;
+            }
           }
         }
         // divide to two arrays - wstepna/pokazowa and rest
@@ -1252,41 +1675,69 @@ class DashboardController extends Controller
 
     public function linkProgram()
     {
-      if (request()->file('program_add') == null) {
-          return redirect('admin/program');
-      }
-      $parsedProgram = $this->getCompressedProgram();
-      $programAdd = $this->tournamentHelper->parseScheduleFile(request()->file('program_add'));
-      $all = Round::all();
-      $maxId = 0;
-      foreach ($all as $oneDance) {
-          if ($oneDance->id > $maxId) {
-              $maxId = $oneDance->id;
-          }
-      }
-      // verify if added rounds are not repeated
-      $programAddnew = [];
-      $found = 0;
-      if ($parsedProgram != null && $programAdd != null) {
-        foreach ($programAdd as $Additional) {
-          $found = 0;
-          foreach ($parsedProgram as $existProgram) {
-            if (trim($Additional->description) == trim($existProgram->description)) {
-              $found = 1;
-              break;
-            }
-          }
-          if ($found == 0) {
-            $Additional->id = $maxId + 1;
-            $maxId = $maxId + 1;
-            $programAddnew[] = $Additional;
-          }
+        $file = request()->file('program_add');
+    
+        if ($file === null) {
+            return redirect('admin/program');
         }
-      }
-
-      return view('admin.programAdd')
-          ->with('program', $parsedProgram)
-          ->with('programAdd', $programAddnew);
+    
+        $parsedProgram = $this->getCompressedProgram();
+        $programAdd = $this->tournamentHelper->parseScheduleFile($file);
+    
+        $maxId = (int) Round::max('id');
+        $maxGroup = (int) Round::max('executionGroup');
+    
+        $programAddnew = [];
+        $groupMap = [];
+        $existingDescriptions = [];
+    
+        // Opisy istniejących rund
+        foreach ($parsedProgram as $round) {
+            $existingDescriptions[trim($round->description)] = true;
+        }
+    
+        foreach ($programAdd ?? [] as $additional) {
+    
+            $description = trim($additional->description);
+    
+            // Pomijamy rundy już istniejące
+            if (isset($existingDescriptions[$description])) {
+                continue;
+            }
+    
+            $additional->id = ++$maxId;
+    
+            // Parkiet
+            $additional->floor = $additional->floor ?? 'AB';
+    
+            // Zestaw
+            $additional->executionSlot = $additional->executionSlot ?? 1;
+    
+            // Nowy identyfikator grupy wykonania
+            $oldGroup = (int) ($additional->executionGroup ?? 0);
+    
+            if ($oldGroup > 0) {
+    
+                if (!isset($groupMap[$oldGroup])) {
+                    $groupMap[$oldGroup] = ++$maxGroup;
+                }
+    
+                $additional->executionGroup = $groupMap[$oldGroup];
+    
+            } else {
+    
+                $additional->executionGroup = null;
+                $additional->executionSlot = 1;
+            }
+    
+            $additional->presentationId = null;
+    
+            $programAddnew[] = $additional;
+        }
+    
+        return view('admin.programAdd')
+            ->with('program', $parsedProgram)
+            ->with('programAdd', $programAddnew);
     }
 
     public function postAdditionalRound()
@@ -1478,140 +1929,914 @@ class DashboardController extends Controller
         if ($request->file('program') == null) {
             return redirect('admin/program');
         }
-        $parsedProgram = $this->tournamentHelper->parseScheduleFile($request->file('program'));
+    
+        $parsedProgram = $this->tournamentHelper
+            ->parseScheduleFile($request->file('program'));
+    
+        // Aktualne parametry z bazy danych
+        $layoutData = (array) DB::table('layout')->first();
+    
+        // Parametry odczytane z nagłówka CSV
+        $csvLayout = $this->tournamentHelper->getScheduleLayout();
+    
+        // Parametry z CSV mają pierwszeństwo
+        if (!empty($csvLayout)) {
+            $layoutData = array_replace($layoutData, $csvLayout);
+        }
+
         return view('admin.programTemp')
             ->with('program', $parsedProgram)
+            ->with('layoutData', $layoutData)
             ->with('cmd', false);
     }
-
-   public function postFinalProgram()
-   {
-      $this->resetProgramInLocalDB();
-      // pobranie wejścia
-      $roundsNames            = (array) request()->input('roundName', []);
-      $roundsAlternativeNames = request()->input('roundAlternativeName'); // może być tablica lub null
-      $roundsIds              = (array) request()->input('roundId', []);
-      $roundIsDance           = (array) request()->input('isDance', []);
-      $groupsIds              = request()->input('groupId'); // może być tablica lub null
-      $startTime              = request()->input('stTime');
-      $durationRound          = request()->input('intDurationElm');
-      $durationFinal          = request()->input('intDurationFin');
-
-      // zapisz layout (tylko jeśli podane)
-      //if (!is_null($startTime) && $startTime !== '') {
-      //    DB::update('update layout set startTime = ?', [$startTime]);
-      //}
-      if ($durationRound !== null && $durationRound !== '') {
-          DB::update('update layout set durationRound = ?', [(int) $durationRound]);
-      }
-      if ($durationFinal !== null && $durationFinal !== '') {
-          DB::update('update layout set durationFinal = ?', [(int) $durationFinal]);
-      }
-
-      $order = [];
-      $data  = [];
-      $error = -1;
-
-      $count = count($roundsIds);
-      for ($i = 0; $i < $count; $i++) 
-      {
-        // bezpieczne pobranie alt nazwy (string|null)
-        $alt = null;
-        if (is_array($roundsAlternativeNames)) {
-            $alt = $roundsAlternativeNames[$i] ?? null;
-        } elseif (is_string($roundsAlternativeNames) && $roundsAlternativeNames !== '') {
-            // gdyby przyszło pojedynczą wartością (rzadkie)
-            $alt = $roundsAlternativeNames;
-        }
-        if (is_array($alt)) {
-            $alt = reset($alt); // na wszelki wypadek, gdyby był array
-        }
-        $alt = ($alt === null || $alt === '') ? '' : trim((string) $alt);
-      
-        $isDanceFlag = isset($roundIsDance[$i]) && (string)$roundIsDance[$i] === '1';
-      
-        if ($isDanceFlag && ($danceNames = request()->input($roundsIds[$i] . 'DanceName'))) 
-        {
-          foreach ((array)$danceNames as $danceName) {
-            $round = [];
-            $round['description']              = trim((string)$roundsNames[$i]);
-            $round['alternative_description']  = $alt;                    // string|null
-            $round['isDance']                  = 1;                       // int
-            $round['dance']                    = (string)$danceName;
-            $closedInput                       = request()->input($roundsIds[$i] . $danceName);
-            $round['closed']                   = (int) filter_var($closedInput, FILTER_VALIDATE_BOOLEAN);
-      
-            if (mb_strpos($roundsNames[$i], 'Dodatkowa', 0, 'UTF-8') !== false) {
-                $round['type'] = 'Dodatkowa';
-            } elseif (mb_strpos($roundsNames[$i], 'Baraż', 0, 'UTF-8') !== false) {
-                $round['type'] = 'Baraż';
-            } else {
-                $round['type'] = null; // zamiast pustego stringa
+    
+    private function getPresentationDanceOrder(array $rounds): array
+    {
+        $categories = [];
+        $danceOrder = [];
+        $edges = [];
+        $inDegree = [];
+    
+        // Odtworzenie oryginalnej kolejności tańców w kategoriach
+        foreach ($rounds as $round) {
+            $dance = $round['dance'];
+    
+            $categories[$round['_roundIndex']][$round['_danceIndex']] = $dance;
+    
+            if (!array_key_exists($dance, $inDegree)) {
+                $inDegree[$dance] = 0;
+                $edges[$dance] = [];
             }
-      
-            $danceOrder = request()->input('order' . $roundsIds[$i] . $danceName);
-            $order[] = ($danceOrder === null || $danceOrder === '') ? null : $danceOrder;
-      
-            // groups
-            if (is_array($groupsIds) && isset($groupsIds[$i]) && $groupsIds[$i] !== '') {
-                $round['groups'] = (int)$groupsIds[$i];
-            } elseif (($roundData = $this->tournamentHelper->getRound(trim($roundsNames[$i]))) != false) {
-                $dance = $this->tournamentHelper->getDanceCouples($roundData->roundId, $danceName, $error);
-                $round['groups'] = $dance !== false ? (int)count($dance->couples) : 1;
+        }
+    
+        // Zależności pomiędzy kolejnymi tańcami
+        foreach ($categories as $dances) {
+            ksort($dances, SORT_NUMERIC);
+    
+            $previous = null;
+    
+            foreach ($dances as $dance) {
+                if (
+                    $previous !== null &&
+                    $previous !== $dance &&
+                    !isset($edges[$previous][$dance])
+                ) {
+                    $edges[$previous][$dance] = true;
+                    $inDegree[$dance]++;
+                }
+    
+                $previous = $dance;
+            }
+        }
+    
+        // Sortowanie z zachowaniem wszystkich zależności
+        while (count($danceOrder) < count($inDegree)) {
+            $found = false;
+    
+            foreach ($inDegree as $dance => $degree) {
+                if ($degree !== 0 || isset($danceOrder[$dance])) {
+                    continue;
+                }
+    
+                $danceOrder[$dance] = count($danceOrder);
+    
+                foreach ($edges[$dance] as $nextDance => $value) {
+                    $inDegree[$nextDance]--;
+                }
+    
+                $found = true;
+                break;
+            }
+    
+            // Sprzeczna kolejność tańców w połączonych kategoriach
+            if (!$found) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'program' => 'Sprzeczna kolejność tańców w połączonych kategoriach: '
+                        . implode(', ', array_diff(
+                            array_keys($inDegree),
+                            array_keys($danceOrder)
+                        )),
+                ]);
+            }
+        }
+    
+        return $danceOrder;
+    }
+    
+    private function prepareProgramPresentations(array $data): array
+    {
+        $items = [];
+        $groupIndexes = [];
+    
+        // Grupowanie rekordów w punkty programu
+        foreach ($data as $round) {
+            $group = $round['executionGroup'];
+    
+            if ($group !== null) {
+                if (!isset($groupIndexes[$group])) {
+                    $groupIndexes[$group] = count($items);
+    
+                    $items[] = [
+                        'group' => $group,
+                        'rounds' => [],
+                    ];
+                }
+    
+                $items[$groupIndexes[$group]]['rounds'][] = $round;
             } else {
+                $items[] = [
+                    'group' => null,
+                    'rounds' => [$round],
+                ];
+            }
+        }
+    
+        $prepared = [];
+        $presentationId = 0;
+    
+        foreach ($items as $item) {
+    
+            // Zwykła runda
+            if ($item['group'] === null) {
+                $round = $item['rounds'][0];
+                $round['presentationId'] = ++$presentationId;
+                $prepared[] = $round;
+                continue;
+            }
+    
+            // Połączone rundy
+            $rounds = $item['rounds'];
+    
+            // Kolejność uwzględniająca wszystkie kategorie
+            $danceOrder = $this->getPresentationDanceOrder($rounds);
+    
+            // Domyślna kolejność wykonania:
+            // taniec -> zestaw -> kolejność kategorii
+            usort($rounds, function ($a, $b) use ($danceOrder) {
+                return [
+                    $danceOrder[$a['dance']],
+                    $a['executionSlot'],
+                    $a['_roundIndex'],
+                ] <=> [
+                    $danceOrder[$b['dance']],
+                    $b['executionSlot'],
+                    $b['_roundIndex'],
+                ];
+            });
+    
+            $previousKey = null;
+    
+            foreach ($rounds as $round) {
+                $key = $round['dance'] . ':' . $round['executionSlot'];
+    
+                if ($key !== $previousKey) {
+                    $presentationId++;
+                    $previousKey = $key;
+                }
+    
+                $round['presentationId'] = $presentationId;
+                $prepared[] = $round;
+            }
+        }
+    
+        // Zebranie ręcznie ponumerowanych tańców
+        $order = [];
+    
+        foreach ($prepared as $index => $round) {
+            if ($round['_order'] !== null) {
+                $order[$index] = $round['_order'];
+            }
+        }
+    
+        asort($order, SORT_NUMERIC);
+    
+        $final = [];
+        $orderedIndexes = array_keys($order);
+        $orderPosition = 0;
+    
+        foreach ($prepared as $index => $round) {
+            if (array_key_exists($index, $order)) {
+                $final[] = $prepared[$orderedIndexes[$orderPosition++]];
+            } else {
+                $final[] = $round;
+            }
+        }
+    
+        foreach ($final as &$round) {
+            $round['danceOrder'] = $round['_order'];
+    
+            unset(
+                $round['_roundIndex'],
+                $round['_danceIndex'],
+                $round['_order']
+            );
+        }
+    
+        unset($round);
+    
+        return $final;
+    }    
+    public function postFinalProgram()
+    {
+        $request = request();
+    
+        // Dotychczasowe dane formularza
+        $roundsNames = (array) $request->input('roundName', []);
+        $roundsAlternativeNames = $request->input('roundAlternativeName');
+        $roundsIds = (array) $request->input('roundId', []);
+        $roundIsDance = (array) $request->input('isDance', []);
+        $groupsIds = $request->input('groupId');
+    
+        // Nowe dane dotyczące parkietów
+        $floors = (array) $request->input('floor', []);
+        $executionGroups = (array) $request->input('executionGroup', []);
+        $executionSlots = (array) $request->input('executionSlot', []);
+    
+        // Parametry czasowe
+        $layoutData = [];
+    
+        $startTime = $request->input('stTime');
+        $durationRound = $request->input('intDurationElm');
+        $durationFinal = $request->input('intDurationFin');
+    
+        if ($startTime !== null && $startTime !== '') {
+            $layoutData['startTime'] = $startTime;
+        }
+    
+        if ($durationRound !== null && $durationRound !== '') {
+            $layoutData['durationRound'] = (int) $durationRound;
+        }
+    
+        if ($durationFinal !== null && $durationFinal !== '') {
+            $layoutData['durationFinal'] = (int) $durationFinal;
+        }
+    
+        if ($request->has('parameter1')) {
+            $layoutData['parameter1'] = $request->input('parameter1') !== ''
+                ? $request->input('parameter1')
+                : null;
+        }
+    
+        if ($request->has('parameter2')) {
+            $layoutData['parameter2'] = $request->input('parameter2') !== ''
+                ? $request->input('parameter2')
+                : null;
+        }
+    
+        $data = [];
+        $error = -1;
+    
+        $count = count($roundsIds);
+    
+        for ($i = 0; $i < $count; $i++) {
+    
+            $description = trim((string) ($roundsNames[$i] ?? ''));
+    
+            // Alternatywny opis
+            $alt = null;
+    
+            if (is_array($roundsAlternativeNames)) {
+                $alt = $roundsAlternativeNames[$i] ?? null;
+            } elseif (is_string($roundsAlternativeNames)) {
+                $alt = $roundsAlternativeNames;
+            }
+    
+            if (is_array($alt)) {
+                $alt = reset($alt);
+            }
+    
+            $alt = trim((string) ($alt ?? ''));
+    
+            // Parkiet
+            $floor = strtoupper((string) ($floors[$i] ?? 'AB'));
+    
+            if (!in_array($floor, ['A', 'B', 'AB'], true)) {
+                $floor = 'AB';
+            }
+    
+            // Grupa wykonania
+            $executionGroup = $executionGroups[$i] ?? null;
+    
+            $executionGroup = (int) $executionGroup > 0
+                ? (int) $executionGroup
+                : null;
+    
+            // Zestaw
+            $executionSlot = max(1, (int) ($executionSlots[$i] ?? 1));
+    
+            if ($executionGroup === null) {
+                $executionSlot = 1;
+            }
+    
+            $isDanceFlag = (string) ($roundIsDance[$i] ?? '0') === '1';
+    
+            $danceNames = (array) $request->input(
+                $roundsIds[$i] . 'DanceName',
+                []
+            );
+    
+            // Wspólne dane dla wszystkich tańców danej rundy
+            $baseRound = [
+                'description'             => $description,
+                'alternative_description' => $alt,
+                'floor'                   => $floor,
+                'executionGroup'          => $executionGroup,
+                'executionSlot'           => $executionSlot,
+                'presentationId'          => null,
+            ];
+    
+            if ($isDanceFlag && !empty($danceNames)) {
+    
+                // Typ rundy
+                if (mb_strpos($description, 'Dodatkowa', 0, 'UTF-8') !== false) {
+                    $type = 'Dodatkowa';
+                } elseif (mb_strpos($description, 'Baraż', 0, 'UTF-8') !== false) {
+                    $type = 'Baraż';
+                } else {
+                    $type = null;
+                }
+    
+                // Pobieramy rundę tylko raz, zamiast dla każdego tańca
+                $roundData = false;
+    
+                $hasGroups = is_array($groupsIds)
+                    && isset($groupsIds[$i])
+                    && $groupsIds[$i] !== '';
+    
+                if (!$hasGroups) {
+                    $roundData = $this->tournamentHelper->getRound(
+                        $description
+                    );
+                }
+    
+                foreach ($danceNames as $danceIndex => $danceName) {
+    
+                    $danceName = (string) $danceName;
+    
+                    $round = $baseRound;
+    
+                    $round['isDance'] = 1;
+                    $round['dance'] = $danceName;
+                    $round['type'] = $type;
+    
+                    // Stan checkboxa
+                    $closedInput = $request->input(
+                        $roundsIds[$i] . $danceName
+                    );
+    
+                    $round['closed'] = (int) filter_var(
+                        $closedInput,
+                        FILTER_VALIDATE_BOOLEAN
+                    );
+    
+                    // Liczba grup
+                    if ($hasGroups) {
+    
+                        $round['groups'] = (int) $groupsIds[$i];
+    
+                    } elseif ($roundData !== false) {
+    
+                        $dance = $this->tournamentHelper->getDanceCouples(
+                            $roundData->roundId,
+                            $danceName,
+                            $error
+                        );
+    
+                        $round['groups'] = $dance !== false
+                            ? count($dance->couples)
+                            : 1;
+    
+                    } else {
+    
+                        $round['groups'] = 1;
+                    }
+    
+                    // Dotychczasowy ręczny order
+                    $danceOrder = $request->input(
+                        'order' . $roundsIds[$i] . $danceName
+                    );
+    
+                    // Dane pomocnicze - nie zapisujemy ich do bazy
+                    $round['_roundIndex'] = $i;
+                    $round['_danceIndex'] = $danceIndex;
+                    $round['_order'] = ($danceOrder === null || $danceOrder === '')
+                        ? null
+                        : (int) $danceOrder;
+    
+                    $data[] = $round;
+                }
+    
+            } else {
+    
+                // Pozycja nietaneczna
+                $round = $baseRound;
+    
+                $round['isDance'] = 0;
+                $round['closed'] = 1;
+                $round['dance'] = '';
+                $round['type'] = null;
                 $round['groups'] = 1;
+    
+                $round['floor'] = 'AB';
+                $round['executionGroup'] = null;
+                $round['executionSlot'] = 1;
+    
+                $round['_roundIndex'] = $i;
+                $round['_danceIndex'] = 0;
+                $round['_order'] = null;
+    
+                $data[] = $round;
             }
-            $data[] = $round;
-          }
-      
-        } 
-        else {
-          // pozycja NIE-taneczna
-          $round = [];
-          $round['description']             = trim((string)$roundsNames[$i]);
-          $round['alternative_description'] = $alt;   // string|null
-          $round['isDance']                 = 0;      // int
-          $round['closed']                  = 1;      // int
-          $round['dance']                   = '';
-          $round['type']                    = null;   // null lepsze niż pusty string
-          $round['groups']                  = 1;
-          $order[]                          = null;
-          $data[] = $round;
         }
-      }
-      // order
-      foreach ($order as $key => $value) {
-          if( $value === null ) 
-            unset($order[$key]);
-      }
-      asort($order);
-      // ułóż wynik wg order
-      $final = [];
-      foreach ($data as $index => $value) {
-        if (!array_key_exists($index, $order)) {
-            $final[] = $value;
-        } 
-        elseif( min($order) != 0 ) {
-          foreach ($order as $key => $number) {
-            $final[] = $data[$key];
-            $order[$key] = 0;
-          }
+    
+        // Ustalenie kolejności i nadanie presentationId
+        $final = $this->prepareProgramPresentations($data);
+    /*dd(collect($final)->map(function ($round, $index) {
+      return [
+        'lp'             => $index + 1,
+        'description'    => $round['description'],
+        'dance'          => $round['dance'],
+        'presentationId' => $round['presentationId'],
+        ];
+      })->all());*/
+        // Zapis całego programu
+        DB::transaction(function () use ($final, $layoutData) {
+            $this->resetProgramInLocalDB();
+            if (!empty($layoutData)) {
+                DB::table('layout')->update($layoutData);
+            }
+    
+            if (!empty($final)) {
+                $columnsPerRow = count($final[0]);
+                $maxBindings = 999;
+                $chunkSize = max(
+                    1,
+                    min(100, (int) floor($maxBindings / $columnsPerRow))
+                );
+                foreach (array_chunk($final, $chunkSize) as $chunk) {
+                    Round::insert($chunk);
+                }
+            }
+        });
+        return redirect('admin/program');
+    }
+
+    private function findPreviousConflictRound(string $description)
+    {
+        $description = trim($description);
+    
+        // Finał = 1, półfinał = 2, ćwierćfinał = 4 itd.
+        if (preg_match('/^1\/(\d+)\s+Finału\s+(.+)$/iu', $description, $matches)) {
+            $stage = (int) $matches[1];
+            $category = trim($matches[2]);
+        } elseif (preg_match('/^Finał\s+(.+)$/iu', $description, $matches)) {
+            $stage = 1;
+            $category = trim($matches[1]);
+        } else {
+            return false;
         }
-      }
-      DB::transaction(function () use ($final) {
-        $columnsPerRow = 7;              // liczba kolumn w INSERT
-        $maxBindings   = 999;            // limit SQLite
-        $chunkSize     = (int) floor($maxBindings / $columnsPerRow);
-        if ($chunkSize < 1) { 
-            $chunkSize = 1; 
-        } // asekuracja
-        foreach (array_chunk($final, min($chunkSize, 100)) as $chunk) {
-          Round::insert($chunk);
+    
+        // Szukamy od najbliższej wcześniejszej rundy
+        for ($previous = $stage * 2; $previous <= 1024; $previous *= 2) {
+    
+            $previousDescription = '1/'.$previous.' Finału '.$category;
+    
+            $round = $this->tournamentHelper->getRoundWithType(
+                $previousDescription,
+                ''
+            );
+    
+            if ($round) {
+                $couples = $this->getActualRoundCouples($round);
+    
+                if (!empty($couples)) {
+                    return $round;
+                }
+            }
         }
-      });
-      //Round::insert($final);
-      return redirect('admin/program');
-   }
+    
+        return false;
+    }
+
+    private function findConflictBaseRound(string $description)
+    {
+        // Usuwamy nazwę etapu rundy, pozostawiając kategorię,
+        // klasę oraz styl taneczny.
+        $category = preg_replace(
+            '/^(?:1\/\d+\s+Finału|Finał(?:\s+[AB])?|Wstępna|Runda\s+Pokazowa)\s+/iu',
+            '',
+            trim($description)
+        );
+    
+        $normalize = static fn($value) => mb_strtolower(
+            preg_replace('/\s+/u', ' ', trim($value)),
+            'UTF-8'
+        );
+    
+        $category = $normalize($category);
+    
+        foreach ($this->tournamentHelper->getBaseRounds() as $baseRound) {
+    
+            $baseDescription = implode(' ', [
+                $baseRound->categoryName,
+                $baseRound->className,
+                $baseRound->styleName,
+            ]);
+    
+            if ($normalize($baseDescription) === $category) {
+                return $baseRound;
+            }
+        }
+    
+        return false;
+    }
+
+    private function getConflictParticipants(string $description): array
+    {
+        $description = trim($description);
+    
+        // Runda pokazowa korzysta z danych rundy wstępnej
+        $description = preg_replace(
+            '/^Runda\s+Pokazowa\s+/iu',
+            'Wstępna ',
+            $description
+        );
+    
+        // Kombinacja ST/LA – wspólne źródło uczestników
+        if (preg_match('/\bKombinacja\b/iu', $description)) {
+            $description = preg_replace(
+                '/\s+(ST|LA)$/iu',
+                '',
+                $description
+            );
+        }
+    
+        $type = '';
+    
+        if (mb_stripos($description, 'Dodatkowa') !== false) {
+            $type = 'Dodatkowa';
+        } elseif (mb_stripos($description, 'Baraż') !== false) {
+            $type = 'Baraż';
+        }
+
+    
+        $couples = [];
+        $potential = true;
+        $baseRoundId = 0;
+    
+        // =====================================================
+        // 1. Szukamy właściwej rundy w round.db
+        // =====================================================
+    
+        $round = $this->tournamentHelper->getRoundWithType(
+            $description,
+            $type
+        );
+    
+        if ($round) {
+    
+            $baseRoundId = (int) ($round->baseRoundId ?? 0);
+    
+            $couples = $this->getActualRoundCouples($round);
+    
+            if (!empty($couples)) {
+                $potential = false;
+            }
+        }
+    
+        // =====================================================
+        // 2. Runda istnieje, ale nie ma jeszcze uczestników.
+        //    Szukamy najbliższej wcześniejszej obsadzonej rundy.
+        // =====================================================
+    
+        if (empty($couples) && $round && $baseRoundId > 0) {
+    
+            $previousRounds = [];
+    
+            foreach ($this->tournamentHelper->getRounds() as $previous) {
+    
+                if ((int) $previous->baseRoundId !== $baseRoundId) {
+                    continue;
+                }
+    
+                if (!empty($previous->isAdditional)) {
+                    continue;
+                }
+    
+                if ($previous->roundSequence >= $round->roundSequence) {
+                    continue;
+                }
+    
+                $previousRounds[] = $previous;
+            }
+    
+            usort(
+                $previousRounds,
+                fn($a, $b) => $b->roundSequence <=> $a->roundSequence
+            );
+    
+            foreach ($previousRounds as $previous) {
+    
+                $couples = $this->getActualRoundCouples($previous);
+    
+                if (!empty($couples)) {
+                    break;
+                }
+            }
+        }
+    
+        // =====================================================
+        // 3. Runda nie istnieje lub nie znaleziono uczestników.
+        //    Szukamy wcześniejszej rundy na podstawie opisu.
+        // =====================================================
+    
+        if (empty($couples)) {
+    
+            $previous = $this->findPreviousConflictRound($description);
+    
+            if ($previous) {
+    
+                $baseRoundId = (int) ($previous->baseRoundId ?? 0);
+    
+                $couples = $this->getActualRoundCouples($previous);
+            }
+        }
+    
+        // =====================================================
+        // 4. Szukamy kategorii bazowej w struktura.db.
+        //    Obsługa kategorii z otwartą rejestracją.
+        // =====================================================
+    
+        if (empty($couples) && $baseRoundId <= 0) {
+    
+            $baseRound = $this->findConflictBaseRound($description);
+    
+            if ($baseRound) {
+                $baseRoundId = (int) $baseRound->roundId;
+            }
+        }
+    
+        // =====================================================
+        // 5. Pobieramy wszystkich zarejestrowanych uczestników
+        //    kategorii bazowej.
+        // =====================================================
+    
+        if (empty($couples) && $baseRoundId > 0) {
+    
+            $couples = $this->tournamentHelper->getCouples(
+                $baseRoundId
+            );
+        }
+    
+        // =====================================================
+        // 6. Budujemy listę zawodników według identyfikatorów.
+        // =====================================================
+    
+        $participants = [];
+    
+        foreach ($couples as $couple) {
+    
+            foreach (['A', 'B'] as $side) {
+    
+                $id = trim((string) ($couple->{'plId'.$side} ?? ''));
+    
+                if ($id === '' || preg_match('/^0+$/', $id)) {
+                    continue;
+                }
+    
+                if (ctype_digit($id)) {
+                    $id = ltrim($id, '0');
+                }
+    
+                $participants[$id] = [
+                    'id' => $id,
+                    'number' => $couple->number,
+                    'name' => trim(
+                        ($couple->{'firstName'.$side} ?? '') . ' ' .
+                        ($couple->{'lastName'.$side} ?? '')
+                    ),
+                ];
+            }
+        }
+    
+        return [
+            'participants' => $participants,
+            'potential' => $potential,
+            'available' => !empty($participants),
+        ];
+    }
+    private function getActualRoundCouples($round): array
+    {
+        if (!$round || empty($round->dances)) {
+            return [];
+        }
+    
+        $error = -1;
+    
+        $dance = $this->tournamentHelper->getDanceCouples(
+            $round->roundId,
+            $round->dances[0],
+            $error
+        );
+    
+        if (!$dance || empty($dance->couples)) {
+            return [];
+        }
+    
+        return $this->tournamentHelper->getCouplesInRound($round);
+    }
+
+    public function checkProgramConflicts()
+    {
+        $request = request();
+    
+        $names = (array) $request->input('roundName', []);
+        $ids = (array) $request->input('roundId', []);
+        $isDance = (array) $request->input('isDance', []);
+        $floors = (array) $request->input('floor', []);
+        $groups = (array) $request->input('executionGroup', []);
+        $slots = (array) $request->input('executionSlot', []);
+    
+        $program = [];
+        $conflicts = [];
+        $unavailable = [];
+        $cache = [];
+    
+        // =====================================================
+        // Budowa aktualnego programu
+        // =====================================================
+    
+        foreach ($ids as $i => $id) {
+    
+            $description = trim((string) ($names[$i] ?? ''));
+            $dance = (int) ($isDance[$i] ?? 0) === 1;
+    
+            $group = $dance
+                ? (int) ($groups[$i] ?? 0)
+                : 0;
+    
+            $slot = $group > 0
+                ? max(1, (int) ($slots[$i] ?? 1))
+                : 1;
+    
+            $key = $group > 0
+                ? 'G'.$group
+                : 'R'.$i;
+    
+            if (!isset($program[$key])) {
+                $program[$key] = [
+                    'lp' => count($program) + 1,
+                    'isDance' => $dance,
+                    'slots' => [],
+                ];
+            }
+    
+            // Pozycja nietaneczna rozdziela punkty programu
+            if (!$dance) {
+                continue;
+            }
+    
+            // Pobieramy uczestników tylko raz dla danej rundy
+            if (!isset($cache[$description])) {
+                $cache[$description] =
+                    $this->getConflictParticipants($description);
+            }
+    
+            $result = $cache[$description];
+    
+            if (!$result['available']) {
+                $unavailable[] = [
+                    'rowId' => $id,
+                    'lp' => $program[$key]['lp'],
+                    'description' => $description,
+                ];
+            }
+    
+            $program[$key]['slots'][$slot][] = [
+                'rowId' => $id,
+                'lp' => $program[$key]['lp'],
+                'description' => $description,
+                'floor' => $floors[$i] ?? 'AB',
+                'slot' => $slot,
+                'participants' => $result['participants'],
+                'potential' => $result['potential'],
+            ];
+        }
+    
+        // =====================================================
+        // Funkcja porównująca dwie kategorie
+        // =====================================================
+    
+        $compare = function ($a, $b, $type) use (&$conflicts) {
+    
+            if ($a['rowId'] === $b['rowId']) {
+                return;
+            }
+    
+            $common = array_intersect_key(
+                $a['participants'],
+                $b['participants']
+            );
+    
+            if (empty($common)) {
+                return;
+            }
+    
+            $people = [];
+    
+            foreach ($common as $id => $person) {
+                $people[] = [
+                    'id' => $id,
+                    'name' => $person['name'],
+                    'numberA' => $person['number'],
+                    'numberB' => $b['participants'][$id]['number'],
+                ];
+            }
+    
+            $conflicts[] = [
+                'type' => $type,
+                'potential' => $a['potential'] || $b['potential'],
+    
+                'first' => [
+                    'rowId' => $a['rowId'],
+                    'lp' => $a['lp'],
+                    'description' => $a['description'],
+                    'floor' => $a['floor'],
+                    'slot' => $a['slot'],
+                ],
+    
+                'second' => [
+                    'rowId' => $b['rowId'],
+                    'lp' => $b['lp'],
+                    'description' => $b['description'],
+                    'floor' => $b['floor'],
+                    'slot' => $b['slot'],
+                ],
+    
+                'participants' => $people,
+            ];
+        };
+    
+        // =====================================================
+        // Analiza punktów programu
+        // =====================================================
+    
+        $previous = [];
+    
+        foreach ($program as $point) {
+    
+            // Przerwa lub inna pozycja nietaneczna
+            if (!$point['isDance']) {
+                $previous = [];
+                continue;
+            }
+    
+            $pointSlots = $point['slots'];
+    
+            ksort($pointSlots, SORT_NUMERIC);
+    
+            $current = [];
+    
+            foreach ($pointSlots as $slot => $rounds) {
+    
+                // Kategorie w tym samym zestawie
+                for ($i = 0; $i < count($rounds); $i++) {
+                    for ($j = $i + 1; $j < count($rounds); $j++) {
+    
+                        $compare(
+                            $rounds[$i],
+                            $rounds[$j],
+                            'simultaneous'
+                        );
+                    }
+                }
+    
+                // Kategorie w różnych zestawach tego samego Lp.
+                foreach ($current as $a) {
+                    foreach ($rounds as $b) {
+                        $compare($a, $b, 'slot');
+                    }
+                }
+    
+                $current = array_merge($current, $rounds);
+            }
+    
+            // Dwa kolejne punkty programu
+            foreach ($previous as $a) {
+                foreach ($current as $b) {
+                    $compare($a, $b, 'consecutive');
+                }
+            }
+    
+            $previous = $current;
+        }
+    
+        return response()->json([
+            'count' => count($conflicts),
+            'conflicts' => $conflicts,
+            'unavailable' => $unavailable,
+        ]);
+    }
 
     private function getRequiredVotes($round, $danceSign)
     {
@@ -1834,7 +3059,7 @@ class DashboardController extends Controller
         $roundAlternativeDescription = 'Wczytaj nowy program albo .. się pakuj Mistrzu, znów się udało :))';
       }
       $roundsToClose = Round::distinct()->where('isDance', '=', '1')->where('closed', '=', '1')->groupBy('description')->orderBy('id')->get();
-      if ($round !== false) {
+      if ($round !== false) {        
         $judgeRole = Role::where('name', 'judge')->first();
         $judgesForRound = $this->calculateJudgesForRound($round, $roundFromDB->dance);
         foreach ($judgesForRound as $judge) {
@@ -1866,7 +3091,7 @@ class DashboardController extends Controller
             ->with('groups', $groups)
             ->with('votes', $votes)
             ->with('dances', $dances)
-            ->with('names', $coupleNames);
+            ->with('names', $coupleNames);            
       } 
       else {
         return view('admin.round')
@@ -1885,10 +3110,72 @@ class DashboardController extends Controller
             ->with('groups', false)
             ->with('votes', false)
             ->with('dances', false)
-            ->with('names', false);
+            ->with('names', false)
+            ->with('musicProgram', false);
       }
     }
 
+    private function getMusicProgram($programItems)
+    {
+        $musicProgram = [];
+    
+        foreach ($programItems as $itemIndex => $item) {
+            $categories = [];
+            $presentations = [];
+    
+            foreach ($item['rounds'] as $round) {
+                $categories[] = [
+                    'description' => $round->description,
+                    'floor' => $round->floor ?? 'AB',
+                    'slot' => $round->executionSlot ?? 1,
+                    'group' => $round->executionGroup ?? null,
+                ];
+    
+                if (!$round->isDance) {
+                    continue;
+                }
+    
+                foreach ($round->dances as $dance) {
+                    $presentationId = $dance['presentationId']
+                        ?? $dance['danceId'];
+    
+                    $groups = max(1, (int) (
+                        $dance['groups'] ?? $round->groups ?? 1
+                    ));
+    
+                    if (!isset($presentations[$presentationId])) {
+                        $presentations[$presentationId] = [
+                            'dance' => $dance['dance'],
+                            'groups' => $groups,
+                        ];
+                    } else {
+                        $presentations[$presentationId]['groups'] = max(
+                            $presentations[$presentationId]['groups'],
+                            $groups
+                        );
+                    }
+                }
+            }
+    
+            ksort($presentations, SORT_NUMERIC);
+    
+            $dances = [];
+    
+            foreach ($presentations as $presentation) {
+                for ($i = 0; $i < $presentation['groups']; $i++) {
+                    $dances[] = $presentation['dance'];
+                }
+            }
+    
+            $musicProgram[] = [
+                'lp' => $itemIndex + 1,
+                'categories' => $categories,
+                'dances' => $dances,
+            ];
+        }
+    
+        return $musicProgram;
+    }
     public function postCloseRound()
     {
         $roundId = request()->input('roundToClose');
@@ -2777,6 +4064,7 @@ class DashboardController extends Controller
     
           $allEntries[] = $c;
         }
+      }
     
       // ======================================================
       // MAPA OSÓB -> STARTY

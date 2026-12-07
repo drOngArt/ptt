@@ -1,0 +1,141 @@
+#programEditTable td {padding:4px 6px;vertical-align:middle;}
+#programEditTable .program-lp {width:50px;cursor:move;text-align:center;}
+#programEditTable .floor-cell {white-space:nowrap;width:80px;}
+#programEditTable .floor-button {width:29px;height:29px;border:1px solid #adb5bd;border-radius:4px;background:#fff;color:#666;font-weight:bold;}
+#programEditTable .floor-b .round-description {padding-left:28px;}
+#programEditTable tbody.grouped td {background-color:#e7effb;}
+#programEditTable tbody.grouped tr:first-child td {border-top:2px solid #8da6c9;}
+#programEditTable tbody.grouped tr:last-child td {border-bottom:2px solid #8da6c9;}
+#programEditTable .dragging-row {outline:2px solid #428bca;}
+#programEditTable .sortable-placeholder {background:#fff0c2;}
+#programEditTable tablecell {display:block;white-space:nowrap;cursor:pointer;}
+#programEditTable tc-order {color:#b00020;font-weight:bold;}
+#programEditTable [hidden] {display:none!important;}
+#programEditTable tbody.program-item { cursor: move;}
+#programEditTable input,
+#programEditTable button,
+#programEditTable select,
+#programEditTable label { cursor: pointer;}
+#programEditTable .slotInput {
+    width: 35px;
+    min-width: 35px;
+    padding: 2px;
+    text-align: center;
+}
+
+#programEditTable .slot-column {
+    width: 1%;
+    white-space: nowrap;
+    text-align: center;
+    padding: 3px 4px;
+}
+
+#programEditTable .slotInput {
+    margin: 0 auto;
+}
+
+#programEditTable .groups {
+    width: 64px;
+}
+
+/* Zaznaczanie kategorii */
+
+#programEditTable tr[data-is-dance="1"] .round-description {
+    cursor: pointer;
+    user-select: none;
+}
+
+/* Aktualnie zaznaczona kategoria */
+
+#programEditTable tr.selected-round > td {
+    background-color: #c3d9fa !important;
+    --bs-table-bg: #c3d9fa;
+    --bs-table-accent-bg: #c3d9fa;
+    --bs-table-bg-state: #c3d9fa;
+}
+
+/* Ukrywanie przycisków */
+
+#splitRounds[hidden],
+#unlinkRounds[hidden] {
+    display: none !important;
+}
+
+#programEditTable .program-round,
+#programEditTable .round-description {
+    cursor: grab;
+    user-select: none;
+}
+
+#programEditTable .program-round:active,
+#programEditTable .round-description:active {
+    cursor: grabbing;
+}
+
+#programEditTable input,
+#programEditTable button,
+#programEditTable label {
+    cursor: pointer;
+}
+#programEditTable .floor-button.active[data-floor=A] {
+    background: var(--floor-a-color);
+    border-color: var(--floor-a-border);
+    color: #fff;
+}
+
+#programEditTable .floor-button.active[data-floor=B] {
+    background: var(--floor-b-color);
+    border-color: var(--floor-b-border);
+    color: #fff;
+}
+
+/* Konflikt potwierdzony na podstawie list uczestników */
+
+#programEditTable tr.conflict-round .round-description {
+    background-color: #F8D7DA !important;
+    color: #842029 !important;
+    box-shadow: inset 5px 0 0 #DC3545 !important;
+}
+
+/* Potencjalny konflikt – przyszłe rundy */
+
+#programEditTable tr.conflict-potential .round-description {
+    background-color: #FFF3CD !important;
+    color: #664D03 !important;
+    box-shadow: inset 5px 0 0 #FFC107 !important;
+}
+
+/* Wyniki w modalu */
+
+.conflict-result {
+    background-color: #F8F9FC;
+    font-size: 14px;
+}
+
+.conflict-participants {
+    padding-left: 12px;
+    font-size: 15px;
+}
+/* Przesuwalne okno konfliktów */
+
+#programConflictsModal {
+    pointer-events: none;
+}
+
+#programConflictsModal .modal-dialog {
+    pointer-events: auto;
+    max-width: 700px;
+}
+
+#programConflictsModal .modal-header {
+    cursor: move;
+    user-select: none;
+}
+
+#programConflictsModal .modal-header button {
+    cursor: pointer;
+}
+
+#programConflictsModal .modal-content {
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+}

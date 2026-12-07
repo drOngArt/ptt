@@ -921,198 +921,127 @@ class ManualResults
     }
 
     public $results = [];
-
     private $filename;
 }
 
 class Judge
 {
     public $firstName;
-
     public $lastName;
-
     public $plId;
-
     public $plId2;
-
     public $dbId;
-
     public $roundId;
-
     public $sign;
-
     public $city;
-
     public $country;
-
     public $category;
 }
 
 class SchedulePart
 {
     public $name;
-
     public $part;
 }
 
 class Club
 {
     public $club;
-
     public $country;
 }
 
 class JudgeDB
 {
     public $plId;
-
     public $firstName;
-
     public $lastName;
-
     public $city;
-
     public $country;
-
     public $categoryJ;
-
     public $categoryS;
-
     public $sign;
 }
 
 class Round
 {
     public $roundId;
-
     public $baseRoundId;
-
     public $roundName;
-
     public $categoryName;
-
     public $className;
-
     public $styleName;
-
     public $matchType;
-
     public $dances = [];
-
     public $votesRequired;
-
     public $isTop;
-
     public $isFinal;
-
     public $isAdditional;
-
     public $isClosed;
-
     public $baseNumberOfCouples;
-
     public $NumberOfCouples;
-
     public $startNo;
-
     public $endNo;
-
     public $closeRegistration;
-
     public $competitionDanceType;
-
     public $positionW; // special W
-
     public $nGroupsW; // special W
-
     public $nDancesW; // special W
-
     public string $description = '';
-
     public $isDance;
-
     public $bg_color;
+    public $roundSequence = 1;
 }
 
 class Couple
 {
     public $number;
-
     public $number2; // latin
-
     public $roundId;
-
     public $plIdA;
-
     public $plIdB;
-
     public $firstNameA;
-
     public $lastNameA;
-
     public $firstNameB;
-
     public $lastNameB;
-
     public $club;
-
     public $country;
-
     public $resultPosition;
-
     public $resultPoints;
-
     public $resultPodium;
-
     public $manualPosition;
-
     public $marker;
-
     public $section;
 }
 
 class Dance
 {
     public $roundId;
-
     public $signature;
-
     public $couples = [];
 }
 
 class DanceRecord
 {
     public $dbId;
-
     public $roundId;
-
     public $coupleId;
-
     public $coupleNumber;
-
     public $excluded;
-
     public $groupNumberArray = [];
-
     public $notesArray = [];
-
     public $sumArray = [];
 }
 
 class ScheduledRound
 {
-    public function __construct()
-    {
-        $this->description = '';
-        $this->alt_description = '';
-        $this->isDance = false;
-        $this->dances = [];
-    }
-
-    public $description;
-    public $alt_description;
-    public $isDance;
+    public $description = '';
+    public $alt_description = '';
+    public $isDance = false;
     public $dances = [];
+
+    public $floor = 'AB';
+    public $executionGroup = null;
+    public $executionSlot = 1;
 }
 
 class Vote
@@ -1123,11 +1052,8 @@ class Vote
         $this->note = '';
         $this->rmark = false;
     }
-
     public $judgeSign;
-
     public $note;
-
     public $rmark;
 }
 
@@ -1140,7 +1066,6 @@ class DanceResult
                 return $v;
             }
         }
-
         return false;
     }
 
@@ -1150,7 +1075,6 @@ class DanceResult
             if ($v->judgeSign == $vote->judgeSign) {
                 $v->note = $vote->note;
                 $v->rmark = $vote->rmark;
-
                 return;
             }
         }
@@ -1170,9 +1094,7 @@ class DanceResult
 class DanceDatabaseResult
 {
     public $notes;
-
     public $sum;
-
     public $rank;
 }
 
@@ -1674,18 +1596,23 @@ class CompetitionPTT
 
     public function parseScheduleFile($scheduleFile)
     {
-        $schedule = [];
-        if (! file_exists($scheduleFile)) {
-            return $schedule;
+        $this->scheduleLayout = null;
+        if (!is_file($scheduleFile) || !is_readable($scheduleFile)) {
+            return [];
         }
-        $file = fopen($scheduleFile, 'r');
-        $scheduleText = fread($file, strlen(self::SCHEDULE_HEADER));
-        fclose($file);
-        if (strncmp($scheduleText, self::SCHEDULE_HEADER, strlen(self::SCHEDULE_HEADER)) == 0) {
-            return $this->parseSchedule(file_get_contents($scheduleFile));
-        } else {
-            return $schedule;
+    
+        $scheduleText = file_get_contents($scheduleFile);
+        if ($scheduleText === false) {
+            return [];
         }
+        $program = $this->parseSchedule($scheduleText);
+
+        return $this->parseSchedule($scheduleText);
+    }
+
+    public function getScheduleLayout()
+    {
+        return $this->scheduleLayout;
     }
 
     public function setVotes($roundId, $danceSignature, $judgeSign, $votes)
@@ -2881,11 +2808,8 @@ class CompetitionPTT
             $round = new Round;
             $round->roundId = $db->readLongAt(self::FIELD_ROUNDS_ID);
             $round->baseRoundId = $db->readLongAt(self::FIELD_ROUNDS_BASE_ROUND_ID);
-            if ($db->readIntAt(self::FIELD_ROUNDS_ROUND_SEQUENCE) == 1) {
-                $round->isTop = true;
-            } else {
-                $round->isTop = false;
-            }
+            $round->roundSequence = $db->readIntAt( self::FIELD_ROUNDS_ROUND_SEQUENCE );
+            $round->isTop = $round->roundSequence == 1;            
             $round->matchType = $db->readStringAt(self::FIELD_ROUNDS_TYPE, self::FIELD_SIZE_ROUNDS_TYPE);
             $round->matchType = $this->convert($round->matchType, $db->codePage());
             if (strncmp($round->matchType, self::ROUND_TYPE_BASIC, strlen(self::ROUND_TYPE_BASIC)) == 0) {
@@ -3327,102 +3251,148 @@ class CompetitionPTT
     private function parseSchedule($scheduleText)
     {
         $schedule = [];
-        if (strncmp($scheduleText, self::SCHEDULE_HEADER, strlen(self::SCHEDULE_HEADER)) != 0) {
-            return $schedule;
+        $this->scheduleLayout = null;
+    
+        // Oddzielenie nagłówka od programu
+        $lines = preg_split('/\r\n|\n|\r/', $scheduleText, 2);
+    
+        $header = $lines[0];
+        $scheduleText = $lines[1] ?? '';
+    
+        $parameters = explode(';', $header);
+        if ($parameters[0] !== self::SCHEDULE_HEADER) {
+          return $schedule;
         }
-        $state = 0; // 0->start of line, 1-start of item
+    
+        // Odczyt parametrów programu
+        if (count($parameters) === 6) {
+            $this->scheduleLayout = [
+                'startTime'     => $parameters[1],
+                'durationRound' => (int) $parameters[2],
+                'durationFinal' => (int) $parameters[3],
+                'parameter1'    => $parameters[4] !== '' ? $parameters[4] : null,
+                'parameter2'    => $parameters[5] !== '' ? $parameters[5] : null,
+            ];
+        }
+    
+        $state = 0;
         $name = '';
         $triple = 0;
         $item = new ScheduledRound;
-        $scheduleText = $scheduleText.';';  // end sentinel
-        for ($i = strlen(self::SCHEDULE_HEADER); $i < strlen($scheduleText); $i++) {
+    
+        $scheduleText .= ';';
+    
+        for ($i = 0; $i < strlen($scheduleText); $i++) {
             $ch = $scheduleText[$i];
-            if (ord($ch) < 0x20) {
-                if ($state == 2) {
-                    $ch = ';';
-                } else {
+            if (($state == 2 || $state == 4) && $ch == '{') {
+                $remaining = substr($scheduleText, $i);
+                if (preg_match('/^\{(AB|A|B)(?::([1-9]\d*):([1-9]\d*))?\}/i', $remaining, $matches)) {
+                    $item->floor = strtoupper($matches[1]);
+                    $item->executionGroup = isset($matches[2]) ? (int) $matches[2] : null;
+                    $item->executionSlot = isset($matches[3]) ? (int) $matches[3] : 1;
+                    $i += strlen($matches[0]) - 1;
                     continue;
                 }
             }
-            if ($state == 0 && $ch == ';') { // start of line, new item
-                $state = 1; // item to read
-
+            if (ord($ch) < 0x20) {
+                if ($state == 2 || $state == 4) {
+                  $ch = ';';
+                } 
+                else {
+                  continue;
+                }
+            }
+            if ($state == 0 && $ch == ';') {
+                $state = 1;
                 continue;
             }
-            if ($state == 1) { // start of item "<magic number>1/2 final..."
+            if ($state == 1) {
                 if (ord($ch) >= 0x30 && ord($ch) <= 0x39) {
                     $name = '';
                     $item = new ScheduledRound;
                     $state = 2;
                 }
-
                 continue;
             }
-            if ($state == 2) { // round description "1/2 final ...("
-                if ($ch == '(') { // dances follow
+            if ($state == 2) {
+                if ($ch == '(') {
                     $item->isDance = true;
-                    $item->description = $this->convert($name);
+                    $item->description = $this->convert(trim($name));
+    
                     $name = '';
                     $triple = 0;
                     $state = 3;
-                } elseif ($ch == ';') { // end, no dance
-                    $item->description = $this->convert($name);
+                } elseif ($ch == ';') {
+                    $item->description = $this->convert(trim($name));
                     if (strlen($item->description) > 0) {
                         $schedule[] = $item;
                     }
-                    $state = 0; // new line
-                    $i--; // look again for separator
+                    $name = '';
+                    $state = 0;
+                    $i--;
                 } else {
-                    $name = $name.$ch;
+                    $name .= $ch;
                 }
                 continue;
             }
-            if ($state == 3) { // dances
-                if (ord($ch) <= 0x20 || $ch == ')' || $ch == ';' ) { // separator or end
-                    if (strlen($name) > 0) { // there was a name of dance
+    
+            // Tańce
+            if ($state == 3) {
+                if (ord($ch) <= 0x20 || $ch == ')' || $ch == ';') {
+                    if (strlen($name) > 0) {
                         $item->dances[] = $name;
                         $name = '';
                     }
-                    if ( $ch == ';' ) { // dance end or item
+                    if ($ch == ';') {
                         if (strlen($item->description) > 0) {
                             $schedule[] = $item;
                         }
                         $state = 1;
                     }
-                    if ($ch == ')') //maybe alt name
-                      $state = 4;
+                    if ($ch == ')') {
+                        $state = 4;
+                    }
                     $triple = 0;
                 } else {
-                    $name = $name.$ch;
-                    $triple = $triple + 1;
+                    $name .= $ch;
+                    $triple++;
                     if ($triple >= 3) {
-                        /*if (strlen($name) > 0) { // there was a name of dance*/
-                            $item->dances[] = $name;
-                            $name = '';
-                        /*}*/
+                        $item->dances[] = $name;
+                        $name = '';
                         $triple = 0;
                     }
                 }
+                continue;
             }
-            if ($state == 4) { // alt description
-                if ($ch == ')' ) // end of dances
-                  continue;
-                if( $ch == '[' ) {//start alt name
-                  $name = '';
-                  continue;
+            if ($state == 4) {
+                if ($ch == ')') {
+                    continue;
                 }
-                if ( /*ord($ch) < 0x20 ||*/ $ch == ']' || $ch == ';') { // separator, end alt or end line
-                    if (strlen($name) > 0) { // there was an alt name
-                        $item->alt_description = $this->convert($name);
-                        $name = '';
+                if ($ch == '[') {
+                    $name = '';
+                    continue;
+                }
+                if ($ch == ']') {
+                    if (trim($name) !== '') {
+                        $item->alt_description = $this->convert(trim($name));
+                    }
+                    $name = '';
+                    continue;
+                }
+    
+                if ($ch == ';') {
+                    if (trim($name) !== '') {
+                        $item->alt_description = $this->convert(trim($name));
                     }
                     if (strlen($item->description) > 0) {
-                      $schedule[] = $item;
+                        $schedule[] = $item;
                     }
-                    $state = 1;
-                } else {
-                    $name = $name.$ch;
+                    $name = '';
+                    $state = 0;
+                    $i--;
+                    continue;
                 }
+                $name .= $ch;
             }
         }
         return $schedule;

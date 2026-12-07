@@ -147,6 +147,7 @@
                           Drukuj
                       </span>
                   </button>
+              
                   <ul class="dropdown-menu print-dropdown-menu dropdown-menu-end">
                       <li>
                           <a class="dropdown-item print-dd-item" href="#" id="withTimes">
@@ -162,16 +163,31 @@
                               bez czasów
                           </a>
                       </li>
+              
+                      <li><hr class="dropdown-divider"></li>
+              
+                      <li>
+                          <a class="dropdown-item print-dd-item" href="#" id="forMusician">
+                              <i class="fa fa-music me-2"></i>
+                              <span class="dd-sep"></span>
+                              dla muzyka
+                          </a>
+                      </li>
                   </ul>
-                </div>
               </div>
           </div>
       </div>
     @endif
 
-    <!-- schedeuler -->
-    @include('admin.scheduleTable')
-  </div>  <!-- /#page-wrapper -->
+    <div id="standardProgram">
+        @include('admin.scheduleTable')
+    </div>
+    
+@isset($musicProgram)
+    <div id="musicianProgram">
+        @include('admin.musicProgram')
+    </div>
+@endisset
 
   {{-- Modal “File input selector” --}}
   <div class="modal fade programSelectorModal"
@@ -495,6 +511,12 @@
         });
         $('#withoutTimes2').on('click', function () {
             window.print();
+        });
+        $('#forMusician').on('click', function (e) {
+          e.preventDefault();
+          $('body').addClass('print-music');
+          window.print();
+          $('body').removeClass('print-music');
         });
 
         var printFormat = false;

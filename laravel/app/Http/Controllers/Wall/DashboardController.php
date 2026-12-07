@@ -87,36 +87,41 @@ class DashboardController extends Controller
           ->with('token', $token);
   }
 
-  private function getProgramNo()
+  private function getProgramNumbers(): array
   {
-
       $mainRounds = Round::orderBy('id')->get();
-
-      $compressedOrder = [];
-      $rounds = [];
-
-      $firstIndex = PHP_INT_MAX;
-      $lastIndex = 0;
-      foreach ($mainRounds as $programRound) {
-          if (in_array($programRound->description, $rounds)) {
-              continue;
-          }
-          foreach ($mainRounds as $index => $round) {
-              if ($programRound->description == $round->description) {
-                  if (! in_array($programRound->description, $rounds)) {
-                      $rounds[] = $programRound->description;
-                  }
-                  if ($index != count($compressedOrder)) {
-                      if ($index < $firstIndex) {
-                          $firstIndex = count($compressedOrder);
-                      }
-                      $lastIndex = count($compressedOrder);
-                  }
-                  $compressedOrder[] = $index;
-              }
-          }
+  
+      // Kolejność rzeczywistego wykonania programu
+      if ($mainRounds->every(fn($round) => $round->presentationId !== null)) {
+          $mainRounds = $mainRounds->sortBy([
+              ['presentationId', 'asc'],
+              ['id', 'asc'],
+          ]);
       }
-      return count($rounds);
+  
+      $programNumbers = [];
+      $items = [];
+      $noPrg = 0;
+  
+      foreach ($mainRounds as $round) {
+  
+          if ($round->executionGroup !== null) {
+              $key = 'group:' . $round->executionGroup;
+          } else {
+              $key = 'round:' . serialize([
+                  $round->description,
+                  $round->floor ?? 'AB',
+              ]);
+          }
+  
+          if (!isset($items[$key])) {
+              $items[$key] = ++$noPrg;
+          }
+  
+          $programNumbers[$round->id] = $items[$key];
+      }
+  
+      return $programNumbers;
   }
 
 
@@ -153,7 +158,7 @@ class DashboardController extends Controller
             }
         }
     }
-    $noPrg = $this->getProgramNo() - count($rounds)+1 ;
+    $programNumbers = $this->getProgramNumbers();
 
     $compressedProgram = [];
     foreach ($rounds as $roundDescription) {
@@ -167,15 +172,16 @@ class DashboardController extends Controller
             if ($programRound === false) {
                 $programRound = $mainRounds[$compressedOrder[$i]];
             }
-            $order = '';
-            if ($compressedOrder[$i] >= $firstIndex - 1 && $compressedOrder[$i] <= $lastIndex + 1) {
-                $order = $compressedOrder[$i] - $firstIndex + 2;
-            }
-            $dances[] = ['dance' => $round->dance, 'closed' => $round->closed, 'danceId' => $round->id, 'order' => $order];
+            $dances[] = [
+                'dance'   => $round->dance,
+                'closed'  => $round->closed,
+                'danceId' => $round->id,
+                'order'   => $round->danceOrder ?? '',
+            ];
         }
         if ($programRound !== false) {
             $programRound->dances = $dances;
-            $programRound->noPrg = $noPrg++;
+            $programRound->noPrg = $programNumbers[$programRound->id];
             $programRound->isFinal = false;
             if( (mb_strtoupper(mb_substr($programRound->description, 0, 3, 'UTF-8'), 'UTF-8') === 'FIN') || // first 3 chars are Fin, FIN etc
                 ( mb_strpos( mb_strtoupper($programRound->description, 'UTF-8'), 'WSTĘPNA' ) !== false ) || // round name 'Wstępna'
@@ -185,6 +191,21 @@ class DashboardController extends Controller
             $compressedProgram[] = $programRound;
         }
     }
+    // Kolejność zgodna z numeracją programu głównego
+    usort($compressedProgram, function ($a, $b) {
+      return [
+        $a->noPrg,
+        $a->executionSlot ?? 1,
+        $a->floor ?? 'AB',
+        $a->id,
+      ] <=> [
+        $b->noPrg,
+        $b->executionSlot ?? 1,
+        $b->floor ?? 'AB',
+        $b->id,
+      ];
+    });
+    
     return $compressedProgram;
   }
 
