@@ -9,6 +9,20 @@ function checkResults (){
  });
 }
 
+function resetWallScroll() {
+    window.scrollTo(0, 0);
+
+    $('.wall-left, .wall-right, .wall-content').scrollTop(0);
+}
+
+window.addEventListener('pageshow', function () {
+    resetWallScroll();
+
+    if (document.fonts) {
+        document.fonts.ready.then(resetWallScroll);
+    }
+});
+
 $( document ).ready(function() {   
    setInterval(checkResults, parseInt(wallRefreshTimer));    
 });

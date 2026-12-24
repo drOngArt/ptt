@@ -37,10 +37,10 @@
                   <tr class="font-14pt px-2">
                       <th class="schedule-lp">Lp.</th>
                       <th class="schedule-floor-cell">AB</th>
-                      <th class="schedule-slot-cell">Z</th>
+                      <th class="schedule-slot-cell"><i class="fa fa-refresh"></i></th>
                       <th>
                           <div class="alignleft">Runda</div>
-                          <div class="alignright">&nbsp;[ Prezentacje ]</div>
+                          <div class="alignright">&nbsp;[ Prezentacje <i class="fa fa-sign-out mx-1 d-print-none"> Awans</i> ]</div>
                       </th>
                       <th class="userTime ekran">Czas</th>
                       <th class="schedule-groups-cell">Gr.</th>
@@ -147,18 +147,28 @@
                                             </description>
                                         @endif
                                     </div>
-                                    @if($programRound->isDance)
-                                        <div class="ekran alignright">
-                                            @if($programRound->couples > 0)
-                                                <span class="badge badge-secondary p-2">
-                                                    &nbsp;{{ $programRound->couples }}&nbsp;
-                                                </span>
-                                            @elseif($programRound->couples > -1000)
-                                                <span class="p-1">
-                                                    [&nbsp;{{ -$programRound->couples }}&nbsp;]
-                                                </span>
-                                            @endif
-                                        </div>
+                                   @if($programRound->isDance)
+                                      <div class="ekran alignright" style="white-space: nowrap;">
+                                        @if($programRound->couples > 0)
+                                          <span class="badge badge-secondary p-2">
+                                            &nbsp;{{ $programRound->couples }}&nbsp;
+                                          </span>
+                                    
+                                          @if(!empty($programRound->votesRequired))
+                                            <span class="d-print-none">
+                                              <i class="fa fa-sign-out mx-1" style="color: #858796;"></i>
+                                              <span class="badge p-2" style="background-color: #E85D15; color: #FFF;">
+                                                &nbsp;{{ $programRound->votesRequired }}&nbsp;
+                                              </span>
+                                            </span>
+                                          @endif
+                                    
+                                        @elseif($programRound->couples > -1000)
+                                          <span class="p-1">
+                                            [&nbsp;{{ -$programRound->couples }}&nbsp;]
+                                          </span>
+                                        @endif
+                                      </div>
                                     @endif
 
                                     {{-- DRUKARKA --}}

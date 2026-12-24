@@ -5,6 +5,7 @@
 @stop
 
 @section('content')
+  <link rel="stylesheet" href="{{ asset('css/adminRound.css') }}?v=points3">
   <div id="page-wrapper" class="container-fluid">
     {{-- Nagłówek rundy --}}
     <div class="row">
@@ -16,17 +17,27 @@
                         @if($prevRoundIdFromDB > 0)
                             <a href="{{ $baseURI }}/admin/roundFromDb/{{ $prevRoundIdFromDB }}"
                                class="btn btn-secondary btn-sm"
+                               title="Poprzedni punkt programu"
+                               aria-label="Poprzedni punkt programu"
                                role="button">
                                 <i class="fa fa-step-backward"></i>
                             </a>
                         @endif
-                        <h1 class="h3 mb-0">
-                            {{ $roundDescription }}, {{ $danceName }}
+                        <h1 class="h3 mb-0 d-flex align-items-center gap-3">
+                            {{ $roundDescription }}
+                        
+                            @if($danceName)
+                                <span class="round-current-dance">
+                                    {{ $danceName }}
+                                </span>
+                            @endif
                         </h1>
                     </div>
                     @if($nextRoundIdFromDB > 0)
                         <a href="{{ $baseURI }}/admin/roundFromDb/{{ $nextRoundIdFromDB }}"
                            class="btn btn-secondary btn-sm"
+                           title="Następny punkt programu"
+                           aria-label="Następny punkt programu"
                            role="button">
                             <i class="fa fa-step-forward"></i>
                         </a>
@@ -34,37 +45,9 @@
                 </div>
 
                 <div class="mb-2 d-flex flex-wrap align-items-center gap-2">
-                    @if($roundDescription[0] != 'F')
-                        <button class="btn btn-primary d-inline-flex align-items-center"
-                                type="button"
-                                data-bs-toggle="modal"
-                                data-bs-target=".showGroupsModal">
-                            Grupy
-                            <span class="badge rounded-pill bg-light text-dark ms-2 fs-6">
-                                @if($groups == false)
-                                    ---
-                                @else
-                                    {{ $groups[$danceName] }}
-                                @endif
-                            </span>
-                        </button>
-                    @endif
-                    <button class="btn btn-primary d-inline-flex align-items-center"
-                            type="button"
-                            data-bs-toggle="modal"
-                            data-bs-target=".showCouplesModal">
-                        <i class="fa fa-female fa-lg me-1" aria-hidden="true"></i>
-                        <i class="fa fa-male fa-lg me-2" aria-hidden="true"></i>
-                        <span class="badge rounded-pill bg-light text-dark fs-6">
-                            @if($couples == false)
-                                ---
-                            @else
-                                {{ $couples }}
-                            @endif
-                        </span>
-                    </button>
+                    @include('admin.roundParticipantButtons')
 
-                    @if($roundDescription[0] != 'F')
+                    @if($roundDescription[0] != 'F' && count($roundModalSections ?? []) <= 1)
                         <span class="ms-2">
                             <i class="fa fa-lg fa-sign-out fa-fw" aria-hidden="true"></i>
                         </span>
@@ -87,15 +70,26 @@
                         @if($prevRoundIdFromDB > 0)
                             <a href="{{ $baseURI }}/admin/roundFromDb/{{ $prevRoundIdFromDB }}"
                                class="btn btn-secondary btn-sm"
+                               title="Poprzedni punkt programu"
+                               aria-label="Poprzedni punkt programu"
                                role="button">
                                 <i class="fa fa-step-backward"></i>
                             </a>
                         @endif
 
                         <h1 class="h3 mb-0">
-                            {{ $roundDescription }} - {{ $danceName }}
+                            {{ $roundDescription }}
                         </h1>
                     </div>
+                    @if($nextRoundIdFromDB > 0)
+                        <a href="{{ $baseURI }}/admin/roundFromDb/{{ $nextRoundIdFromDB }}"
+                           class="btn btn-secondary btn-sm"
+                           title="Następny punkt programu"
+                           aria-label="Następny punkt programu"
+                           role="button">
+                            <i class="fa fa-step-forward"></i>
+                        </a>
+                    @endif
                 </div>
 
                 <div class="alternativeDescription mb-3">
@@ -123,48 +117,98 @@
         </div>
     @endif
 
-    <div class="table-responsive mt-3 w-50">
-        <table class="table table-striped align-middle">
-            <tbody>
-            @foreach($judges as $judge)
-                <tr>
-                    <td>
-                        <div id="status{{ $judge->sign }}" class="d-flex align-items-center gap-3 p-1">
-                        <button class="btn btn-primary d-inline-flex align-items-center">
-                            <i class="fa fa-user me-1" aria-hidden="true"></i>
-                            <span class="badge rounded-pill bg-light text-dark ms-1 fs-7">
-                              {{ $judge->sign }}
-                            </span>
-                        </button>
-
-                            @if($judge->without_pass == true)
-                                <a href="{{ $baseURI }}/admin/password/{{ $judge->id }}/false"
-                                   class="btn btn-dorange"
-                                   role="button">
-                                    USTAW HASŁO
-                                </a>
-                            @endif
-                            <span class="font-14pt">
-                                {{ $judge->lastName }} {{ $judge->firstName }}
-                            </span>
-                        </div>
-                    </td>
-                    <td class="text-end">
-                        <button id="completed{{ $judge->sign }}"
-                                type="button"
-                                class="btn-outline-primary d-none fa fa-check-square-o fa-2x judgeResultsButton"
-                                data-bs-toggle="modal"
-                                data-bs-target=".judgeResults"
-                                data-judge-sign="{{ $judge->sign }}"
-                                data-judge-name="{{ $judge->firstName }} {{ $judge->lastName }}">
-                        </button>
-                        <div id="completedText{{ $judge->sign }}" class="d-none"></div>
-                    </td>
-                </tr>
+    {{-- Typowania całego połączonego punktu programu --}}
+    @php
+      $matrixColumns = $roundMatrix['columns'] ?? [];
+      $matrixRows = $roundMatrix['rows'] ?? [];
+      $matrixPanels = $roundMatrix['panels'] ?? [];
+      $matrixCategories = $roundMatrix['categories'] ?? [];
+      $multiPanel = count($matrixPanels) > 1;
+    @endphp
+    @include('admin.roundCategorySummary')
+    @if(count($matrixColumns) && count($matrixRows))
+      <div class="table-responsive mt-3">
+        <table id="roundJudgeMatrix" class="table table-bordered align-middle mb-2">
+          <thead>
+            <tr>
+              <th class="matrix-empty-heading">
+                @if($multiPanel)
+                  <div class="matrix-panel-headings">
+                    @foreach($matrixPanels as $panel)
+                      <span class="matrix-panel-label matrix-panel-{{ $panel['index'] == 0 ? 'a' : ($panel['index'] == 1 ? 'b' : 'other') }}">
+                        {{ $panel['label'] }}
+                      </span>
+                    @endforeach
+                  </div>
+                @endif
+              </th>
+              @foreach($matrixColumns as $column)
+                @php $columnPanel = $matrixPanels[$column['panelKey'] ?? ''] ?? null; @endphp
+                <th scope="col"
+                    class="matrix-dance-heading {{ $column['id'] == $localRoundId ? 'matrix-current' : '' }} {{ !empty($column['closed']) ? 'matrix-closed' : '' }}"
+                    data-dance-id="{{ $column['id'] }}"
+                    title="{{ $column['description'] }}{{ $multiPanel && $columnPanel ? ' | Panel '.$columnPanel['label'] : '' }}">
+                  {{ $column['dance'] }}
+                </th>
+              @endforeach
+            </tr>
+          </thead>
+          <tbody>
+            @foreach($matrixRows as $row)
+              @php
+                $judge = $row['judge'];
+                $panel = $matrixPanels[$row['panelKey']];
+                $panelClass = $panel['index'] == 0 ? 'a' : ($panel['index'] == 1 ? 'b' : 'other');
+                $panelSpecific = $multiPanel && count($row['panelKeys']) == 1;
+              @endphp
+              <tr data-judge-key="{{ $row['key'] }}"
+                  data-judge-sign="{{ $row['sign'] }}"
+                  class="{{ $panelSpecific && $panel['index'] % 2 == 1 ? 'matrix-panel-shift' : '' }}">
+                <td class="matrix-judge">
+                  <div class="matrix-judge-content d-flex align-items-center gap-2">
+                    <span class="btn btn-primary {{ $panelSpecific ? 'matrix-panel-judge matrix-panel-'.$panelClass : '' }}">
+                      <i class="fa fa-user me-1" aria-hidden="true"></i>
+                      <span class="badge rounded-pill bg-light text-dark">{{ $row['sign'] }}</span>
+                    </span>
+                    <span class="matrix-battery"></span>
+                    <a class="btn btn-dorange matrix-password"
+                       href="{{ $baseURI }}/admin/password/{{ $judge->id ?? 0 }}/false"
+                       @if(empty($judge->without_pass) || empty($judge->id)) hidden @endif>
+                      USTAW HASŁO
+                    </a>
+                    <span class="font-14pt matrix-judge-name">
+                      {{ $judge->lastName }} {{ $judge->firstName }}
+                    </span>
+                  </div>
+                </td>
+                @foreach($matrixColumns as $column)
+                  <td class="matrix-vote-cell {{ $column['id'] == $localRoundId ? 'matrix-current' : '' }}">
+                    @if($column['panelKey'] !== null && in_array($column['panelKey'], $row['panelKeys'], true))
+                      <button type="button"
+                              class="matrix-vote matrix-unknown judgeResultsButton"
+                              data-dance-id="{{ $column['id'] }}"
+                              data-dance-name="{{ $column['dance'] }}"
+                              data-dance-description="{{ $column['description'] }}"
+                              data-panel-key="{{ $column['panelKey'] }}"
+                              data-panel-label="{{ $multiPanel ? $matrixPanels[$column['panelKey']]['label'] : '' }}"
+                              data-judge-sign="{{ $row['sign'] }}"
+                              data-judge-name="{{ $judge->lastName }} {{ $judge->firstName }}"
+                              data-bs-toggle="modal"
+                              data-bs-target=".judgeResults"
+                              aria-label="Oczekiwanie na dane"
+                              disabled>
+                        <i class="fa fa-minus" aria-hidden="true"></i>
+                      </button>
+                    @endif
+                  </td>
+                @endforeach
+              </tr>
             @endforeach
-            </tbody>
+          </tbody>
         </table>
-    </div>
+      </div>
+    @endif
+    <div id="roundPollingStatus" class="text-danger small mb-2" role="status" hidden></div>
 
     @if($roundIdFromDB == 0)
       <div class="row mt-3">
@@ -186,12 +230,14 @@
                   Powtórz taniec
                 </button>
               @endif
+              @if($localRoundId)
               <a class="confirmation"
                  href="{{ $baseURI }}/admin/round/forceCloseDance/{{ $localRoundId }}">
                   <button type="button" class="btn btn-warning button-menu">
                     Zakończ taniec
                   </button>
               </a>
+              @endif
               @if(count($roundsToClose) > 0)
                 <button type="button"
                         class="btn btn-success button-menu"
@@ -288,12 +334,13 @@
       <div class="modal-content">
         <div class="modal-header">
           <h5 class="modal-title" id="judgeResultsLabel">Typowania sędziego</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zamknij"></button>
         </div>
         <div class="modal-body">
           <div><label id="judgeResultsSign" class="fw-bold"></label></div>
           <div><label id="judgeResultsRound">{{ $roundDescription }}, {{ $danceName }}</label></div>
           <div id="judgeResultsVotes" class="mt-2"></div>
-          <input type="hidden" name="roundToUndo" value="{{ $localRoundId }}">
+          <input type="hidden" name="roundToUndo" id="roundToUndoJudge" value="">
           <input type="hidden" id="judgeToUndo" name="judgeToUndo" value="">
           </div>
         <div class="modal-footer">
@@ -302,8 +349,9 @@
                   data-bs-dismiss="modal">
             Anuluj
           </button>
-          {{ html()->submit('Powtórz taniec')
+          {{ html()->submit('Cofnij typowania')
                   ->id('judgeUndoButton')
+                  ->attribute('disabled', true)
                   ->class('btn btn-danger button-menu ms-auto') }}
         </div>
       </div>
@@ -311,138 +359,22 @@
     {{ html()->form()->close() }}
   </div>
 
-  <!-- show couples -->
-  <div class="modal fade showCouplesModal" tabindex="-1" role="dialog" aria-labelledby="showCouples" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h4 class="modal-title" id="showCouples">
-            <b>Uczestnicy w {{ $roundDescription }}</b>
-          </h4>
-          <button type="button"
-            class="btn btn-primary button-menu"
-            onclick="printModal('.showCouplesModal')">
-            <i class="fa fa-print"></i>&nbsp; Drukuj
-          </button>
-        </div>
-        <div class="modal-body">
-          <div class="row">
-            <div class="col-lg-12">              
-              @if ($names)
-                @foreach ($names as $couple)
-                  <table class="table table-striped table-bordered couples-table mb-1">
-                    <tbody class="btn-lblue-gray">
-                      <tr>
-                        <td class="text-center align-middle font-print-18pt" style="width: 10%;">
-                          <strong>{{ $couple->number }}</strong>
-                        </td>
-                        <td style="width: 50%;">
-                          {{ $couple->firstNameA }} {{ $couple->lastNameA }}
-                          @if ($couple->firstNameB || $couple->lastNameB)
-                            <br>
-                            {{ $couple->firstNameB }} {{ $couple->lastNameB }}
-                          @endif
-                        </td>
-                        <td style="width: 40%;">
-                          {{ $couple->club }}
-                          @if ($couple->country)
-                            <br>
-                            {{ $couple->country }}
-                          @endif
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                @endforeach
-              @endif
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal fade showGroupsModal" tabindex="-1" aria-labelledby="showGroupsLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title" id="showGroupsLabel">
-            Grupy - {{ $roundDescription }}
-          </h5>
-          <button type="button"
-            class="btn btn-primary button-menu"
-            onclick="printModal('.showGroupsModal')">
-            <i class="fa fa-print"></i>&nbsp; Drukuj
-          </button>
-        </div>
-        <div class="modal-body">
-          <div class="row">
-            <div class="col-lg-12">
-            @foreach(($dances ?: []) as $name => $danceData)
-              <table class="table table-sm mb-0 dance-groups-table">
-                <tbody class="btn-lblue-gray">
-                    @if (!$loop->first)
-                      <tr>
-                        <td colspan="3" style="height: 10px; padding: 0; border: none; background: white;"></td>
-                      </tr>
-                    @endif
-                    @if ($danceData && count($danceData->couples))
-                      @foreach ($danceData->couples as $group)
-                        <tr class="font-14pt">
-                          @if ($loop->first)
-                            <td rowspan="{{ count($danceData->couples) }}"
-                                class="text-center align-top"
-                                style="width: 60px;">
-                              <strong>{{ $name }}</strong>
-                            </td>
-                          @endif
-                          <td style="width: 100px; white-space: nowrap;">
-                            @if (count($danceData->couples) > 1)
-                              Grupa {{ $loop->iteration }}:
-                            @else
-                              Numery:
-                            @endif
-                          </td>
-                          <td>
-                            @foreach ($group as $couple)
-                              {{ $couple->number }}&nbsp;
-                            @endforeach
-                          </td>
-                        </tr>
-                      @endforeach
-                    @else
-                      <tr class="font-15pt">
-                        <td class="text-center">
-                          <strong>{{ $name }}</strong>
-                        </td>
-                        <td colspan="2">
-                          Brak podziału na grupy
-                        </td>
-                      </tr>
-                    @endif
-                  @endforeach
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
+  @include('admin.roundParticipantsModals')
 
 @stop
 
 @section('customScripts')
-  <script src="{{ asset('js/adminRound.js') }}"></script>
   <script>
-    var adminRefreshTimer = "{{ config('ptt.adminRefreshTimer') }}";
-    var roundIdFromDB     = "{{ $roundIdFromDB }}";
-    var baseURI           = "{{ $baseURI }}";
-
-    @if($danceName != null || $roundDescription != null)
-        var roundName = "{{ $roundDescription }}, {{ $danceName }}";
-    @endif
-    
+    var adminRefreshTimer = @json(config('ptt.adminRefreshTimer', 5000));
+    var roundMatrixSignature = @json($roundMatrix['signature'] ?? '');
+    var roundIdFromDB = @json($roundIdFromDB);
+    var localRoundId = @json($localRoundId);
+    var baseURI = @json($baseURI);
+    var roundDescription = @json($roundDescription);
+    var roundName = @json($roundDescription . ($danceName ? ', ' . $danceName : ''));
+  </script>
+  <script src="{{ asset('js/adminRound.js') }}?v=panels2"></script>
+  <script>
     function printModal(selector) {
       const modal = document.querySelector(selector);
     

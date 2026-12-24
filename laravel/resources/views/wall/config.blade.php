@@ -6,8 +6,8 @@
 
 @php
   // aktualny wybór (z URL)
-  $cs = (string) request()->input('colorSet', '3');
-  $df = (string) request()->input('divideFactor', '40'); // % lewego panelu
+  $cs = (string) request()->input('colorSet', '6');
+  $df = (string) request()->input('divideFactor', '45'); // % lewego panelu
 
   // Nazwy zestawów (bez cyferek w UI)
   $colorSetLabels = [
@@ -15,7 +15,7 @@
     '2' => 'Biało-czarny',
     '3' => 'Żółto-niebieski',
     '4' => 'Złoto-burgund',
-    '5' => 'ZW Arial',
+    '6' => 'PTT'
   ];
 
   // Szerokości (Twoje wartości) – pokazujemy ładny opis
@@ -454,8 +454,8 @@
     });
 
     // start: ustaw podgląd zgodnie z URL
-    setTheme(colorHidden.value || '3');
-    const df = widthHidden.value || '36';
+    setTheme(colorHidden.value || '6');
+    const df = widthHidden.value || '45';
     if (!isNaN(parseInt(df, 10))) setWidth(parseInt(df, 10));
   })();
 </script>

@@ -67,7 +67,7 @@ class DashboardController extends Controller
       $colorSet = Arr::add($colorSet, 3, 'Blue-Yellow ');
       $colorSet = Arr::add($colorSet, 4, 'Violet-Gold');
       $colorSet = Arr::add($colorSet, 5, 'ZW-Blue-Yellow');
-      $colorSet = Arr::add($colorSet, 10, 'User');
+      $colorSet = Arr::add($colorSet, 6, 'PTT');
 
       $divideFactor = Arr::add($divideFactor, 0, 'Proporcje:');
       $divideFactor = Arr::add($divideFactor, 50, '50%-50%');
@@ -219,7 +219,11 @@ class DashboardController extends Controller
 
     $maxDance = Config::get('ptt.wallNoOfDances');
     $maxLines = Config::get('ptt.wallLines');
-    $roundsFromDB = Round::where('closed', '=', 0)->get();
+    $roundsFromDB = Round::where('closed', 0)
+        ->orderBy('id')
+        ->get();
+    
+    $currentDanceId = $roundsFromDB->first()?->id;
     $roundDescriptions = [];
     $roundAlternativeDescriptions = [];
     $rounds = [];
@@ -336,7 +340,7 @@ class DashboardController extends Controller
                 }
                 if ($dance !== false) {
                   if( count((array)$couples[$idx]) == 1) {// one group !!
-                    $danceNames[$idx] .= ' / '.$this->convert_dance($roundsFromDB[$pos]->dance);
+                    $danceNames[$idx] .= ' / '.$roundsFromDB[$pos]->dance;
                     $only_one_dance = true;
                   } elseif( count((array)$couples[$idx]) > 1) { // groups
                     // maybe constant groups??
@@ -362,7 +366,7 @@ class DashboardController extends Controller
                       }
                     }
                     if ($group_const == true) {
-                      $danceNames[$idx] .= ' / '.$this->convert_dance($roundsFromDB[$pos]->dance);
+                      $danceNames[$idx] .= ' / '.$roundsFromDB[$pos]->dance;
                       $groupConst[$idx] = true;
                     }
                   }// else groups
@@ -448,7 +452,7 @@ class DashboardController extends Controller
               }
               if ($group_const == true) {
                 if ($tmp_pos > 0) {
-                  $danceNames[$tmp_pos - 1] = $danceNames[$tmp_pos - 1].' / '.$this->convert_dance($roundsFromDB[$pos]->dance);
+                  $danceNames[$tmp_pos - 1] = $danceNames[$tmp_pos - 1].' / '.$roundsFromDB[$pos]->dance;
                   $groupConst[$tmp_pos - 1] = true;
                   if ($different) { // for Wieczysty should be commented !!!
                     $roundDescriptions[$tmp_pos] = null;
@@ -456,12 +460,12 @@ class DashboardController extends Controller
                   }
                 } 
                 else {
-                  $danceNames[$tmp_pos] = $danceNames[$tmp_pos].' / '.$this->convert_dance($roundsFromDB[$pos]->dance);
+                  $danceNames[$tmp_pos] = $danceNames[$tmp_pos].' / '.$roundsFromDB[$pos]->dance;
                   $groupConst[$tmp_pos] = true;
                 }
               } 
               else {
-                $danceNames[$tmp_pos] = $this->convert_dance($roundsFromDB[$pos]->dance);
+                $danceNames[$tmp_pos] = $roundsFromDB[$pos]->dance;
                 foreach ($dance->couples as $index => $group) {
                   asort($dance->couples[$index]);
                   $couplesNo[$tmp_pos] += count($group);
@@ -475,14 +479,14 @@ class DashboardController extends Controller
               if ($first == true) {
                 $first = false;
                 $screen_max += 2;
-                $danceNames[$tmp_pos] = $this->convert_dance($roundsFromDB[$pos]->dance);
+                $danceNames[$tmp_pos] = $roundsFromDB[$pos]->dance;
               } 
               elseif ($tmp_pos != $pos) {
-                $danceNames[$tmp_pos] = $danceNames[$tmp_pos].' / '.$this->convert_dance($roundsFromDB[$pos]->dance);
+                $danceNames[$tmp_pos] = $danceNames[$tmp_pos].' / '.$roundsFromDB[$pos]->dance;
               } 
               else {
                 $screen_max += 2;
-                $danceNames[$tmp_pos] = $this->convert_dance($roundsFromDB[$pos]->dance);
+                $danceNames[$tmp_pos] = $roundsFromDB[$pos]->dance;
               }
               foreach ($dance->couples as $index => $group) {
                 asort($dance->couples[$index]);
@@ -526,10 +530,7 @@ class DashboardController extends Controller
       foreach ($roundDescriptions as $index => $desc) {
         if( empty($desc) )
           continue;
-        if (($pos = mb_strpos(mb_strtoupper($desc, 'UTF-8'), 'KOMBINACJA')) !== false) {
-          $len = strlen($desc);
-          $roundDescriptions[$index] = substr($desc, 0, $pos).' Komb.'.substr($desc, $pos + 11, $len - $pos - 10);
-        }
+        $roundDescriptions[$index] = str_ireplace( 'KOMBINACJA', 'Komb. ', $desc);
       }
     }
     $noPrg = count($compressedProgram) ? $compressedProgram[0]->noPrg: 0;
@@ -549,7 +550,8 @@ class DashboardController extends Controller
           ->with('couplesNo', $couplesNo)
           ->with('groupConst', $groupConst)
           ->with('times', $times)
-          ->with('noPrg', $noPrg);
+          ->with('noPrg', $noPrg)
+          ->with('currentDanceId', $currentDanceId);
     } else {
       return view('wall.program')
           ->with('program', $program)
@@ -563,7 +565,8 @@ class DashboardController extends Controller
           ->with('couplesNo', null)
           ->with('groupConst', null)
           ->with('times', null)
-          ->with('noPrg', 0);
+          ->with('noPrg', 0)
+          ->with('currentDanceId', $currentDanceId);
     }
   }
 

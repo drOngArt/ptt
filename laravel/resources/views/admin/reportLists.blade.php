@@ -80,8 +80,9 @@
                   @foreach($table['rows'] as $row)
                     <tr class="fs-5">
                         <td class="btn-circle  col-lp font-print-18pt">{{ $row['lp'] }}.</td>
-                        <td class="text-start col-name py-1">
+                        <td class="text-start col-name py-1" style="vertical-align: middle;">
                           @foreach($row['couple_names'] as $name)
+                            @continue(preg_match('/^\s*\*[\s*]*$/u', (string) $name))
                             <div class="name-line">{{ $name ?: "\u{00A0}" }}</div>
                           @endforeach
                         </td>

@@ -48,75 +48,50 @@
 
                 {{-- Tańce --}}
                 @foreach($programRound->dances as $dance)
-
                   <td class="wall-schedule-dance">
-
                     @php
-                      $isCurrent = !$firstDanceShown;
+                      $isCurrent = $currentDanceId !== null
+                          && (int) $dance['danceId'] === (int) $currentDanceId;
                     @endphp
-
                     @if($isCurrent)
-
                       <button class="btn-deep-orange badge" type="button">
                         {{ $dance['dance'] }}
-
                         @if(!empty($dance['order']))
                           <span class="badge badge-pill">
                             {{ $dance['order'] }}
                           </span>
                         @endif
-
-                        <span class="fa fa-spinner fa-pulse ms-1"></span>
+                        <!--<span class="fa fa-spinner fa-pulse ms-1"></span>-->
                       </button>
-
-                      @php $firstDanceShown = true; @endphp
-
                     @else
-
                       @if(!empty($dance['order']))
-
                         <button class="btn btn-indigo badge" type="button">
                           {{ $dance['dance'] }}
                           <span class="badge badge-pill">
                             {{ $dance['order'] }}
                           </span>
                         </button>
-
                       @else
-
                         <span class="class_next">
                           {{ $dance['dance'] }}
                         </span>
-
                       @endif
-
                     @endif
-
                   </td>
-
                 @endforeach
-
                 @for($i = count($programRound->dances); $i < $maxDances; $i++)
                   <td class="p-1">&nbsp;</td>
                 @endfor
-
               @else
-
                 {{-- Przerwy i pozycje nietaneczne --}}
                 <td class="text-muted" colspan="{{ $maxDances + 1 }}">
                   {{ $desc }}
                 </td>
-
               @endif
-
             </tr>
-
           @endforeach
-
         </tbody>
-
       @endforeach
-
     </table>
   </div>
 </div>

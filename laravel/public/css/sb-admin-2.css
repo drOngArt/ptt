@@ -11,6 +11,14 @@
  * Licensed under MIT (https://github.com/twbs/bootstrap/blob/main/LICENSE)
  */
 
+@font-face {
+    font-family: 'Inter';
+    src: url('../fonts/Inter-VariableFont_opsz,wght.ttf') format('truetype');
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+}
+
 :root {
   --blue: #4e73df;
   --indigo: #6610f2;
@@ -42,8 +50,11 @@
   --breakpoint-md: 768px;
   --breakpoint-lg: 992px;
   --breakpoint-xl: 1200px;
-  --font-family-sans-serif: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --font-family-sans-serif: 'Inter', Roboto, "Helvetica Neue", Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
   --font-family-monospace: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+
+  --bs-font-sans-serif: var(--font-family-sans-serif);
+  --bs-body-font-family: var(--font-family-sans-serif);
 
   /* PRIMARY */
   --bs-primary-bg-subtle: #cfe2ff;
@@ -209,7 +220,7 @@
 
   body {
     margin: 0;
-    font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-family: var(--font-family-sans-serif);
     font-size: 1rem;
     font-weight: 400;
     line-height: 1.5;
@@ -233,6 +244,16 @@
     /*568px;*/
     padding: 0 1rem;
     overflow-y: hidden;
+  }
+  
+  #page-wrapper {
+    font-family: 'Inter', Arial, sans-serif;
+  }
+  
+  #page-wrapper .btn,
+  #page-wrapper .badge,
+  #page-wrapper .round-category-stat {
+      font-family: inherit;
   }
 
   /* cała strona */
@@ -14016,7 +14037,7 @@
     box-sizing: border-box;
   }
   
-  .dance-current {
+  /*.dance-current {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -14035,7 +14056,42 @@
     vertical-align: middle;
 
     animation: dance-pulse 1.5s ease-in-out infinite;
+  }*/
+  .schedule-program-table .dance-current {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 40px;
+      min-height: 28px;
+      padding: 3px 8px;
+      border: 1px solid #B43D0C;
+      border-radius: 6px;
+      color: #FFFFFF !important;
+      font-weight: 800;
+      line-height: 1.1;
+
+      background:
+          radial-gradient(
+              ellipse at 82% 12%,
+              rgba(255,255,255,.85) 0%,
+              rgba(255,255,255,.20) 32%,
+              transparent 65%
+          ),
+          linear-gradient(
+              155deg,
+              #FF963D 0%,
+              #F36A1C 48%,
+              #B83A08 100%
+          ) !important;
+
+      box-shadow:
+          inset 1px 1px 2px rgba(255,255,255,.4),
+          inset -2px -3px 4px rgba(100,25,0,.35),
+          1px 2px 3px rgba(0,0,0,.25);
+
+      text-shadow: 0 1px 2px rgba(0,0,0,.35);
   }
+
   
   @keyframes dance-pulse {
       0%, 100% {
@@ -14319,18 +14375,25 @@
       vertical-align: middle;
   }
   .schedule-program-table td.schedule-description-b { padding-left: 28px !important; }
-  .schedule-program-table > tbody.point-odd {
-      --point-bg: #f2f2f2;
-      --group-bg: #e7effb;
-      --group-border: #8da6c9;
-      --group-hover: #dce8f8;
+
+  /* Pistacja */
+  .schedule-program-table > tbody:nth-child(odd of tbody.schedule-print-point:has(> tr.schedule-grouped)) {
+      --group-border: #AFBF87;
   }
-  .schedule-program-table > tbody.point-even {
-      --point-bg: #ffffff;
-      --group-bg: #f4e3e8;
-      --group-border: #c49aa7;
-      --group-hover: #ecd4dc;
+  .schedule-program-table > tbody:nth-child(odd of tbody.schedule-print-point:has(> tr.schedule-grouped)) > tr.schedule-grouped > td {
+      background-color: #E8EFD2 !important;
+      box-shadow: none !important;
   }
+
+  /* Brzoskwinia */
+  .schedule-program-table > tbody:nth-child(even of tbody.schedule-print-point:has(> tr.schedule-grouped)) {
+      --group-border: #D5AE91;
+  }
+  .schedule-program-table > tbody:nth-child(even of tbody.schedule-print-point:has(> tr.schedule-grouped)) > tr.schedule-grouped > td {
+      background-color: #F9E3D3 !important;
+      box-shadow: none !important;
+  }
+
   /* Krótkie pionowe separatory */
   .schedule-program-table tr.schedule-grouped > td:not(:last-child) {
       background-image: linear-gradient(
@@ -14360,7 +14423,7 @@
       box-shadow: none !important;
   }
   .schedule-program-table > tbody.schedule-print-point > tr.schedule-grouped > td {
-      background-color: var(--group-bg, #e7effb) !important;
+      background-color: var(--group-bg, #E2F2E5) !important;
       border: 0 !important;
       box-shadow: none !important;
   }

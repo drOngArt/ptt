@@ -5,16 +5,26 @@
 @stop
 
 @php
-  $rounds     = is_array($rounds ?? null) ? array_values($rounds) : [];
-  $danceNames = is_array($danceNames ?? null) ? array_values($danceNames) : [];
-  $times      = is_array($times ?? null) ? array_values($times) : [];
-  $couples    = is_array($couples ?? null) ? array_values($couples) : [];
-  $couplesNo  = is_array($couplesNo ?? null) ? array_values($couplesNo) : [];
-  $groupConst = is_array($groupConst ?? null) ? array_values($groupConst) : [];
+  $rounds     = is_array($rounds ?? null) ? $rounds : [];
+  $danceNames = is_array($danceNames ?? null) ? $danceNames : [];
+  $times      = is_array($times ?? null) ? $times : [];
+  $couples    = is_array($couples ?? null) ? $couples : [];
+  $couplesNo  = is_array($couplesNo ?? null) ? $couplesNo : [];
+  $groupConst = is_array($groupConst ?? null) ? $groupConst : [];
   $programNumbers = [];
 
+  $normalizeDescription = static function ($description) {
+      $description = mb_strtoupper((string) $description, 'UTF-8');
+      $description = str_replace('KOMBINACJA', 'KOMB.', $description);
+      $description = preg_replace('/\bKOMB\.\s*/u', 'KOMB. ', $description);
+  
+      return trim(preg_replace('/\s+/u', ' ', $description));
+  };  
+  $programNumbers = [];
+  
   foreach ($compressedProgram ?? [] as $programRound) {
-    $programNumbers[$programRound->description] = $programRound->noPrg;
+      $key = $normalizeDescription($programRound->description);
+      $programNumbers[$key] = $programRound->noPrg;
   }
   $programPointClasses = [];
 
@@ -62,23 +72,7 @@
                 $desc = $roundDescriptions[$pos] ?? null;
                 $alt  = $roundAlternativeDescriptions[$pos] ?? '';
             
-                $prgNo = $programNumbers[$desc] ?? '';
-            
-                // Uwzględnienie skróconej nazwy KOMBINACJA
-                if ($prgNo === '' && $desc) {
-                    foreach ($programNumbers as $description => $number) {
-                        $shortDescription = str_ireplace(
-                            'KOMBINACJA',
-                            'Komb.',
-                            $description
-                        );
-            
-                        if ($shortDescription === $desc) {
-                            $prgNo = $number;
-                            break;
-                        }
-                    }
-                }
+                $prgNo = $programNumbers[$normalizeDescription($desc)] ?? '';
                 $newProgramPoint = $desc && (
                     $lastProgramNo === null ||
                     ($prgNo !== '' && $lastProgramNo !== $prgNo)
@@ -101,53 +95,66 @@
               @endif
               @if($desc && $lastDescription !== $desc)
                 <h2 class="w_page-header mb-1">
-                   <span class="lp-box fs-5">{{ $prgNo }}</span>
-
+                  <span class="lp-box fs-5">{{ $prgNo }}</span>
+              
                   {{ $alt !== '' ? $alt : $desc }}
-
+              
                   @if(!empty($couplesNo[$pos]))
-                    (<i class="fa fa-female" aria-hidden="true"></i><i class="fa fa-male" aria-hidden="true"></i>
+                    (<i class="fa fa-female"></i><i class="fa fa-male"></i>
                     {{ $couplesNo[$pos] }})
                   @endif
                 </h2>
+              
                 @php $lastDescription = $desc; @endphp
               @endif
 
-              @if(!empty($danceNames[$pos]))
-                <h4 class="w_page-header-dance mb-1 pe-5">&nbsp;{{ $danceNames[$pos] }}&nbsp;</h4>
-              @endif
-
-              @if(!empty($round))
-               <table class="table mb-1 couples-table">
-                <tbody>
-                  @if(!empty($couples[$pos]))
+              @if(!empty($round) && !empty($couples[$pos]))
+                @php
+                  $groupCount = count($couples[$pos]);
+                  $danceLabel = trim($danceNames[$pos] ?? '');
+                @endphp
+              
+                <table class="table mb-1 couples-table">
+                  <tbody>
                     @foreach($couples[$pos] as $index => $group)
                       <tr>
-                        {{-- KOLUMNA 1 – STAŁA --}}
-                        <td class="couples-col-label">
+                        @if($loop->first && $groupCount > 1 && empty($groupConst[$pos]))
+                          <td class="wall-group-dance" rowspan="{{ $groupCount }}">
+                            <div class="table-couples-main wall-group-dance-code">
+                              {{ $danceLabel }}
+                            </div>
+                          </td>
+                        @endif
+              
+                        <td class="couples-col-label {{ !empty($groupConst[$pos]) ? 'wall-fixed-group-label' : '' }}">
                           <div class="table-couples-main">
                             @if(!empty($groupConst[$pos]))
                               Grupa&nbsp;stała&nbsp;{{ $index+1 }}
-                            @elseif(count($couples[$pos]) > 1)
+                            @elseif($groupCount > 1)
                               Grupa&nbsp;{{ $index+1 }}
                             @else
                               Numery:
                             @endif
+              
+                            @if($groupCount > 1)
+                              <span class="badge wall-group-count">
+                                {{ count($group) }}
+                              </span>
+                            @endif
                           </div>
                         </td>
-                        {{-- KOLUMNA 2 – NUMERY --}}
+              
                         <td class="couples-col-numbers">
                           <div class="table-couples-main">
                             @foreach($group as $i => $couple)
-                              {{ $couple->number }}@if($i < count($group)-1), @endif
+                              {{ $couple->number }}@if(!$loop->last), @endif
                             @endforeach
                           </div>
                         </td>
                       </tr>
                     @endforeach
-                  @endif
-                </tbody>
-              </table>
+                  </tbody>
+                </table>
               @endif
 
             @endforeach
