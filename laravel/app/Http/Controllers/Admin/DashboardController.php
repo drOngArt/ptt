@@ -575,7 +575,7 @@ class DashboardController extends Controller
             $tournamentDirectory.'/'.trim($fileName).'.csv', 'w'
         );
         if ($reportFile === false) {
-            return false;
+          return false;
         }
         $layout = DB::table('layout')->first();
 
@@ -2057,6 +2057,11 @@ class DashboardController extends Controller
                     'rounds' => [$round],
                 ];
             }
+            if ($i < count($roundsFromDB) - 1) {
+              $nextRoundIdFromDB = $roundsFromDB[$i + 1]->id;
+            }
+            break;
+          }
         }
     
         $prepared = [];

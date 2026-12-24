@@ -63,6 +63,7 @@
                 <div class="alternativeDescription mb-3">
                     {{ $roundAlternativeDescription }}
                 </div>
+            @endif
 
             @else
                 <div class="d-flex justify-content-between align-items-center mt-2 mb-2">
