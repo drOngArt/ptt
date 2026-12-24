@@ -4,12 +4,34 @@
   --wall-top: 60px;
   /* wysokość navbara */
   --wall-left: 45%;
-  --wall-gap: 3px;
+  --wall-gap: 2px;
+}
+
+@font-face {
+    font-family: 'Inter';
+    src: url('../fonts/Inter-VariableFont_opsz,wght.ttf') format('truetype');
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+}
+
+body.wall-body {
+    --bs-body-font-family: 'Inter', Arial, sans-serif;
+    font-family: var(--bs-body-font-family);
+    font-optical-sizing: auto;
 }
 
 html,
 body {
   height: 100%;
+}
+
+html,
+.wall-content,
+.wall-left,
+.wall-right {
+    overflow-anchor: none;
+    scroll-behavior: auto !important;
 }
 
 #wrapper {
@@ -34,6 +56,33 @@ body {
   line-height: 1.15;
 }
 
+/* Graficzny nagłówek turnieju */
+.wall-header-image {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.wall-header-image a {
+  display: block;
+}
+
+.wall-header-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Usuń odstęp przewidziany dla fixed-top navbar */
+.wall-body.wall-has-header {
+  padding-top: 0 !important;
+}
+
+.wall-has-header .wall-content {
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+}
+
 .wall-layout .table td,
 .wall-layout .table th {
   padding: .35rem .45rem;
@@ -44,20 +93,23 @@ body {
   height: 360px;
 }
 
-/* body dla wall */
+/* Ukrycie scrollbarów Walla */
+html,
+body.wall-body {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar,
+body.wall-body::-webkit-scrollbar {
+  display: none !important;
+  width: 0;
+  height: 0;
+}
+
 body.wall-body {
   overflow-y: auto;
   overflow-x: hidden;
-
-  scrollbar-width: none;
-  /* Firefox */
-  -ms-overflow-style: none;
-  /* Edge legacy */
-}
-
-body.wall-body::-webkit-scrollbar {
-  width: 0;
-  height: 0;
 }
 
 /* panele */
@@ -66,14 +118,14 @@ body.wall-body::-webkit-scrollbar {
   min-width: 260px;
   /* zabezpieczenie */
   overflow: hidden;
-  padding: 6px;
+  padding: 4px;
   border-radius: 10px;
 }
 
 .wall-right {
   flex: 1 1 auto;
   overflow: hidden;
-  padding: 6px;
+  padding: 4px;
   border-radius: 10px;
 }
 
@@ -87,10 +139,9 @@ body.wall-body::-webkit-scrollbar {
   width: 100%;
 }
 
-/* nagłówki/teksty (z Twoich klas) */
 .w_page-header {
   margin: 6px 0 8px;
-  padding-top: 6px;
+  padding-top: 5px;
   border-top: 4px solid currentColor;
   line-height: 1.15;
 }
@@ -107,14 +158,11 @@ body.wall-body::-webkit-scrollbar {
   line-height: 1.2;
 }
 
-/* tabela z parami */
 .couples-table {
   table-layout: fixed;
-  /* 🔥 klucz */
   width: 100%;
 }
 
-/* 1. kolumna – zawsze 150px */
 .couples-col-label {
   width: 187px;
   min-width: 150px;
@@ -123,16 +171,13 @@ body.wall-body::-webkit-scrollbar {
   vertical-align: top;
 }
 
-/* 2. kolumna – startuje OD RAZU po 150px */
 .couples-col-numbers {
   width: auto;
   vertical-align: top;
 }
 
-/* === RIGHT PANEL TYPOGRAPHY === */
-/* 1️⃣ kategoria + liczba */
 .wall-right .w_page-header {
-  font-size: 24px;
+  font-size: 22px;
   font-weight: 700;
   line-height: 1.15;
   margin-bottom: 4px;
@@ -162,19 +207,35 @@ body.wall-body::-webkit-scrollbar {
 }
 
 .wall-schedule-desc {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
+    display: table-cell;
+    vertical-align: middle !important;
+}
+
+.wall-schedule-table .wall-schedule-lp {
+    width: 1%;
+    white-space: nowrap;
+    vertical-align: middle !important;
+    text-align: center;
+    padding: 3px 5px !important;
+}
+
+.wall-schedule-table > tbody.wall-program-point > tr > td {
+    border: 0 !important;
+    box-shadow: none !important;
+}
+
+.wall-schedule-table .desc-text {
+    white-space: normal;
+    word-break: break-word;
+    line-height: 1.2;
 }
 
 .wall-schedule-desc .lp-ball {
   flex: 0 0 auto;
-  /* NIE rośnie */
 }
 
 .wall-schedule-desc .desc-text {
   flex: 1;
-  /* zajmuje resztę */
   white-space: normal;
   word-break: break-word;
   line-height: 1.2;
@@ -196,8 +257,7 @@ body.wall-body::-webkit-scrollbar {
   padding: .35rem .6rem;
   border-radius: .75rem;
   font-weight: 700;
-  white-space: nowrap;
-  /* taniec + numer nie łamie się */
+  white-space: nowrap;  /* taniec + numer nie łamie się */
 }
 
 .wall-layout .table {
@@ -276,7 +336,6 @@ body.wall-body::-webkit-scrollbar {
   color: #fff;
 }
 
-/* jeżeli chcesz zachować Twój dawny wygląd (a nie bootstrapowy) */
 .wall-body .text-muted {
   color: HoneyDew;
   background-color: Coral;
@@ -383,29 +442,6 @@ body.wall-body::-webkit-scrollbar {
   /* cień zewnętrzny */
 }
 
-.lp-box {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-
-  border-radius: 8px; /* zaokrąglone rogi zamiast koła */
-
-  color: white;
-  font-weight: bold;
-  font-size: 18px;
-
-  background: radial-gradient(circle at 30% 30%, #6ea8fe, #0d6efd 60%, #084298);
-
-  box-shadow:
-    inset -4px -6px 10px rgba(0,0,0,0.4),
-    inset 3px 4px 8px rgba(255,255,255,0.3),
-    3px 6px 10px rgba(0,0,0,0.35);
-}
-
-/* ✨ odblask */
 .lp-ball::after {
   content: "";
   position: absolute;
@@ -438,178 +474,427 @@ body.wall-body::-webkit-scrollbar {
   font-weight: bold;
 }
 
+/* === WALL – prawa strona, punkty programu === */
+.wall-right .wall-right-point {
+    background-color: var(--point-bg);
+    color: var(--point-color);
+    border-radius: 10px;
+    padding: 6px 8px;
+    margin-bottom: 6px;
+}
+
+.wall-right-point .w_page-header {
+    color: var(--point-color) !important;
+    border-top: 1px solid currentColor;
+    padding-top: 6px;
+}
+
+.wall-right-point .w_page-header:first-child {
+    border-top: 0;
+    margin-top: 0;
+    padding-top: 0;
+}
+
+/* Nazwy tańców */
+
+.wall-right-point .w_page-header-dance {
+    color: var(--point-color) !important;
+    background: transparent !important;
+    opacity: 1;
+}
+
+.wall-right-point .couples-table {
+    color: var(--point-color);
+}
+
+.wall-right-point .couples-table td {
+    color: var(--point-color) !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+
+.wall-right-point .table-couples-main {
+    background: var(--point-color) !important;
+    color: var(--point-bg) !important;
+    border-radius: 8px;
+    padding: 3px 6px;
+}
+
+.wall-left h1,
+.wall-left h3 {
+    color: inherit !important;
+    text-shadow: none !important;
+    font-weight: 700;
+}
+
+.wall-schedule-table .desc-text,
+.wall-schedule-table .class_next {
+    color: var(--point-color) !important;
+    font-weight: 700;
+    text-shadow: none !important;
+    opacity: 1 !important;
+}
+
+/* Ekran konfiguracji WALLA */
+.wall-config {
+    color: #fff;
+    background-color: #000;
+}
+
+.wall-config > div:first-child h1 {
+    color: #fff !important;
+}
+
+.wall-config > div:first-child .text-muted {
+    color: #ccc !important;
+    background: transparent !important;
+}
+
+#wallPreviewTheme {
+    background-color: #000;
+    padding: 5px;
+    border: 1px solid #555;
+    border-radius: 10px;
+}
+
+#wallPreviewTheme .wall-layout-preview {
+    background-color: #000;
+}
+
+.wall-right .wall-dance-inline {
+    display: inline;
+    margin-left: 10px;
+    font-size: 15px;
+    font-weight: 700;
+    color: inherit;
+    line-height: 1.2;
+}
+
+.wall-right .couples-table td.wall-group-dance {
+    display: table-cell !important;
+    width: 65px;
+    padding: 3px 4px !important;
+    vertical-align: middle !important;
+    text-align: center;
+}
+
+.wall-right .table-couples-main.wall-group-dance-code {
+    font-size: 20px;
+    font-weight: 800;
+    white-space: normal;
+    line-height: 1.3;
+    padding: 5px 3px;
+}
+
+.wall-group-count {
+    font-size: 0.9em;
+    font-weight: 700;
+    white-space: nowrap;
+}
 
 /* === THEMES (colorSet) ================================================= */
+/* Czarno-biały */
+.theme-1 {
+    --wall-bg: #000;
+    --wall-color: #fff;
 
-/* 1: black/white */
-.theme-1 .wall-left,
-.theme-1 .wall-right {
-  background: #000;
-  color: #fff;
+    --point-odd-bg: #000;
+    --point-odd-color: #fff;
+    --point-even-bg: #fff;
+    --point-even-color: #000;
 }
 
-.theme-1 .w_page-header-dance,
-.theme-1 .table-couples-main {
-  background: #000;
-  color: #fff;
+/* Biało-czarny */
+.theme-2 {
+    --wall-bg: #fff;
+    --wall-color: #000;
+
+    --point-odd-bg: #fff;
+    --point-odd-color: #000;
+    --point-even-bg: #000;
+    --point-even-color: #fff;
 }
 
-.theme-1 .table-striped>tbody>tr:nth-of-type(odd)>* {
-  background-color: #000;
-  color: #fff;
+/* Żółto-niebieski */
+.theme-3 {
+    --wall-bg: darkblue;
+    --wall-color: #fff;
+
+    --point-odd-bg: darkblue;
+    --point-odd-color: #FFF44F;
+    --point-even-bg: #FFF44F;
+    --point-even-color: darkblue;
 }
 
-.theme-1 .table-striped>tbody>tr:nth-of-type(even)>* {
-  background-color: #fff;
-  color: #000;
+/* Złoto-burgund */
+.theme-4 {
+    --wall-bg: #35000F;
+    --wall-color: #fff;
+
+    --point-odd-bg: #800020;
+    --point-odd-color: #FFE5A0;
+    --point-even-bg: #FFE5A0;
+    --point-even-color: #800020;
 }
 
-/* 2: white/black */
-.theme-2 .wall-left,
-.theme-2 .wall-right {
-  background: #fff;
-  color: #000;
+/* ZW Arial */
+.theme-5 {
+    --wall-bg: darkblue;
+    --wall-color: #fff;
+
+    --point-odd-bg: #fff;
+    --point-odd-color: darkblue;
+    --point-even-bg: darkblue;
+    --point-even-color: #eee;
 }
 
-.theme-2 .w_page-header-dance,
-.theme-2 .table-couples-main {
-  background: #fff;
-  color: #000;
+/* === THEME 6 – PTT === */
+
+.theme-6 {
+  --wall-bg: #420010;
+  --wall-color: #F8E6A2;
+
+  --point-odd-bg: #FFFBFD;
+  --point-odd-color: #420010;
+
+  --point-even-bg: #F1D9E1;
+  --point-even-color: #420010;
 }
 
-.theme-2 .table-striped>tbody>tr:nth-of-type(odd)>* {
-  background-color: #fff;
-  color: #000;
+/* Lewa strona – program turnieju */
+
+.theme-6 .wall-left h1,
+.theme-6 .wall-left h3 {
+  color: #F8E6A2 !important;
 }
 
-.theme-2 .table-striped>tbody>tr:nth-of-type(even)>* {
-  background-color: #000;
-  color: #fff;
+.theme-6 .wall-left h1 {
+  border-bottom: 1px solid #AD843E;
+  padding-bottom: 6px;
 }
 
-/* 3: Twoje darkblue/yellow */
-.theme-3 .wall-left {
-  background: darkblue;
-  color: #FFFCa0;
-  /*text-shadow: 3px 4px 4px #ddd;*/
-  font-family: Verdana, Arial, sans-serif;
-  font-weight: 700;
+.theme-6 .wall-schedule-table .class_next {
+  color: #420010 !important;
 }
 
-.theme-3 .wall-right {
-  background: #FFFC00;
-  color: #000;
-  font-family: Arial, sans-serif;
-  font-weight: 700;
-  text-shadow: none;
+.theme-6 .wall-schedule .btn-deep-orange {
+  background-color: #A51536 !important;
+  border-color: #AD843E !important;
+  color: #FFFFFF !important;
+  box-shadow: inset 0 0 0 1px #AD843E;
 }
 
-.theme-3 .w_page-header {
-  color: darkblue;
+.theme-6 .wall-schedule .btn-indigo {
+  background-color: #EDD9E1 !important;
+  border-color: #E4C5D0 !important;
+  color: #420010 !important;
 }
 
-.theme-3 .w_page-header-dance {
-  color: #ffffe0;
-  background: linear-gradient(to right, darkblue, blue, black, gold);
+.theme-6 .wall-schedule-table > tbody.wall-program-point
+> tr > td.text-muted,
+.theme-6 .wall-schedule-note {
+  background-color: #661719 !important;
+  color: #F8E6A2 !important;
+  border: 1px solid #AD843E !important;
 }
 
-.theme-3 .table-couples-main {
-  color: #ffffe0;
-  background: linear-gradient(to right, #333, blue, #111);
-  border-radius: 8px;
-  padding: 3px 6px;
+.theme-6 .wall-right .wall-right-point {
+  background: transparent !important;
+  color: #F8E6A2 !important;
+  border: none !important;
 }
 
-.theme-3 .table-striped>tbody>tr:nth-of-type(odd)>* {
-  background-color: #eee;
-  color: darkblue;
+.theme-6 .wall-right .w_page-header {
+  color: #F8E6A2 !important;
+  border-top: 2px solid #AD843E !important;
+  padding-top: 5px;
 }
 
-.theme-3 .table-striped>tbody>tr:nth-of-type(even)>* {
-  background-color: darkblue;
-  color: #eee;
+.theme-6 .wall-right .w_page-header-dance {
+  background: #A51536 !important;
+  color: #FFFFFF !important;
+  width: 100%;
+  border: 0;
+  border-radius: 5px;
+  padding: 4px 8px;
+  opacity: 1;
 }
 
-/* 4: wariant “róż/brąz/złoto” (z Twojego) */
-.theme-4 .wall-left {
-  background: #7F525D;
-  color: #FCDFFF;
-  font-family: Verdana, Arial, sans-serif;
-  font-weight: 700;
+.theme-6 .wall-right .table td {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
 }
 
-.theme-4 .wall-right {
-  background: #FDD017;
-  color: #B87333;
-  font-family: Arial, sans-serif;
-  font-weight: 700;
+.theme-6 .wall-right .couples-col-label .table-couples-main {
+    background-color: #701930 !important;
+    color: #F8E6A2 !important;
 }
 
-.theme-4 .w_page-header {
-  color: #7F5217;
+.theme-6 .wall-right .couples-col-numbers .table-couples-main {
+    background-color: #EBDCE3 !important;
+    color: #420010 !important;
 }
 
-.theme-4 .w_page-header-dance {
-  color: #ffffe0;
-  background: linear-gradient(to right, #7F5217, goldenrod, #E56717);
+.theme-6 .wall-right .wall-group-dance-code {
+    background-color: #A51536 !important;
+    color: #FFFFFF !important;
 }
 
-.theme-4 .table-couples-main {
-  color: #ffffe0;
-  background: linear-gradient(to right, #7F5217, #E56717, #FFD801);
-  border-radius: 8px;
-  padding: 3px 6px;
+.theme-6 .wall-right .table td:last-child .table-couples-main {
+  background: #EBDCE3 !important;
+  color: #420010 !important;
+  border-radius: 5px;
 }
 
-.theme-4 .table-striped>tbody>tr:nth-of-type(odd)>* {
-  background-color: #FDD7E4;
-  color: #7D0552;
+.theme-6 .wall-right .wall-group-count {
+    background-color: #F8E6A2 !important;
+    color: #701930 !important;
 }
 
-.theme-4 .table-striped>tbody>tr:nth-of-type(even)>* {
-  background-color: #7D0552;
-  color: #FDD7E4;
+.theme-6 .wall-couples-count {
+  color: #F8E6A2 !important;
 }
 
-/* 5: “ekran” (Twoje centrum + inne fonty) */
-.theme-5 .wall-left {
-  background: darkblue;
-  color: #FFFC00;
-  font-family: Arial, sans-serif;
-  font-weight: 600;
-  text-shadow: none;
+.theme-6 .lp-box {
+  background: #A51536;
+  color: #FFFFFF;
 }
 
-.theme-5 .wall-right {
-  background: #FFFC00;
-  color: #000;
-  font-family: Arial, sans-serif;
-  font-weight: 800;
+.theme-6 .lp-ball {
+  background: radial-gradient(
+    circle at 30% 30%,
+    #C56A85,
+    #A51536 60%,
+    #420010
+  );
 }
 
-.theme-5 .w_page-header {
-  color: darkblue;
-  font-family: Arial, sans-serif;
+
+#wallPreviewTheme.theme-6 .wall-schedule
+.table:not(.wall-schedule-table) > tbody > tr:nth-child(odd) > td {
+  background: #FFFBFD !important;
+  color: #420010 !important;
+  box-shadow: none !important;
 }
 
-.theme-5 .w_page-header-dance {
-  color: darkblue;
-  background: #FFFC00;
+#wallPreviewTheme.theme-6 .wall-schedule
+.table:not(.wall-schedule-table) > tbody > tr:nth-child(even) > td {
+  background: #F1D9E1 !important;
+  color: #420010 !important;
+  box-shadow: none !important;
+}
+.wall-layout .point-odd {
+    --point-bg: var(--point-odd-bg);
+    --point-color: var(--point-odd-color);
 }
 
-.theme-5 .table-couples-main {
-  background: darkblue;
-  color: #fff;
-  border-radius: 8px;
-  padding: 3px 6px;
+.wall-layout .point-even {
+    --point-bg: var(--point-even-bg);
+    --point-color: var(--point-even-color);
 }
 
-.theme-5 .table-striped>tbody>tr:nth-of-type(odd)>* {
-  background-color: #fff;
-  color: darkblue;
+.wall-schedule-table > tbody.wall-program-point > tr > td {
+    background-color: var(--point-bg) !important;
+    color: var(--point-color) !important;
+    border: 0 !important;
+    box-shadow: none !important;
 }
 
-.theme-5 .table-striped>tbody>tr:nth-of-type(even)>* {
-  background-color: darkblue;
-  color: #eee;
+.wall-layout,
+.wall-layout .wall-left,
+.wall-layout .wall-right {
+    background-color: var(--wall-bg, #000) !important;
+    color: var(--wall-color, #fff) !important;
+}
+
+.wall-left h1,
+.wall-left h2,
+.wall-left h3 {
+    color: var(--wall-color, #fff) !important;
+    text-shadow: none !important;
+}
+#wallPreviewTheme {
+    background-color: var(--wall-bg, #000);
+    color: var(--wall-color, #fff);
+    padding: 5px;
+    border: 1px solid #555;
+    border-radius: 10px;
+}
+
+#wallPreviewTheme .wall-layout-preview {
+    background-color: var(--wall-bg, #000) !important;
+    color: var(--wall-color, #fff) !important;
+}
+
+body.wall-body.wall-has-header,
+body.wall-body.wall-has-header > #wrapper {
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+}
+
+.wall-has-header .wall-header-image {
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+}
+
+.wall-has-header .wall-content {
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+}
+
+.wall-right .couples-col-label .table-couples-main {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+}
+
+.wall-right .wall-group-count {
+    margin-left: auto;
+    margin-right: 0;
+    flex-shrink: 0;
+}
+
+.wall-right .wall-group-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 26px;
+    margin-left: 8px;
+    padding: 2px 5px;
+    border-radius: 50px;
+    font-size: 0.85em;
+    font-weight: 800;
+    line-height: 1;
+    vertical-align: top;
+    background-color: var(--point-bg) !important;
+    color: var(--point-color) !important;
+}
+
+.wall-right .couples-col-label.wall-fixed-group-label {
+    width: 220px;
+    min-width: 220px;
+    max-width: 220px;
+}
+
+.wall-right .couples-table {
+    border-collapse: collapse !important;
+    border-spacing: 0 !important;
+    margin-bottom: 0 !important;
+}
+
+.wall-right .couples-table td.couples-col-label,
+.wall-right .couples-table td.couples-col-numbers {
+    padding-top: 1px !important;
+    padding-bottom: 1px !important;
+}
+
+.wall-right .couples-table + .couples-table {
+    margin-top: 12px !important;
+}
+
+.wall-right .couples-col-numbers .table-couples-main {
+    font-variant-numeric: tabular-nums;
 }

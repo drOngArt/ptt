@@ -97,6 +97,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
             Route::post('temp', [AdminDashboardController::class, 'postFinalProgram'])
                 ->name('final');
+            
+            Route::post('conflicts', [AdminDashboardController::class,'checkProgramConflicts'])->name('conflicts');
         });
 
         /*

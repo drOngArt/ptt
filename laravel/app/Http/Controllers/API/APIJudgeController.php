@@ -44,7 +44,8 @@ class APIJudgeController extends Controller
         $this->pttLogFile->pushHandler(new StreamHandler($logFilename, Logger::INFO) );
     }
 
-    public function getDances(): JsonResponse
+
+/*    public function getDances(): JsonResponse
     {
         $dances = Round::all();
         $layoutData = Layout::get();
@@ -146,12 +147,12 @@ class APIJudgeController extends Controller
             } 
             else {
               $key = array_search($roundDescription, $rounds, true);
-              /*
-              Log::info('SESSION DEBUG', [
-                'round' => $roundDescription.'-'.$programRound->dance,
-                'key' => $key,
-              ]);
-              */
+              
+              //Log::info('SESSION DEBUG', [
+              //  'round' => $roundDescription.'-'.$programRound->dance,
+              //  'key' => $key,
+              //]);
+              
               if( $key !== false && !empty($key )) {
                 $description = $roundDescription;
                 $programRound->description = $orderNo.'. '.'[ '.$key.' ] - '.$roundDescription;
@@ -199,6 +200,225 @@ class APIJudgeController extends Controller
 
         $data = $payload['data']; //remove 'data' element
         return response()->json($data);
+    } */
+
+    public function getDances(): JsonResponse
+    {
+        $dances = Round::orderBy('id')->get();
+        $layout = Layout::first();
+    
+        $definedTime = $dances->isNotEmpty() && $dances->first()->closed == 1
+            ? Carbon::now('Europe/Warsaw')
+            : Carbon::createFromFormat(
+                'H:i',
+                substr($layout->startTime ?? '10:00', 0, 5),
+                'Europe/Warsaw'
+              )->addMinutes((int) ($layout->parameter1 ?? 0));
+    
+        $points = [];
+        $pointByDanceId = [];
+    
+        // Grupowanie rekordów w punkty programu
+        foreach ($dances as $round) {
+    
+            if (!$round->isDance) {
+                // Samodzielna pozycja nietaneczna
+                $key = 'event:'.$round->id;
+            }
+            elseif ((int) $round->executionGroup > 0) {
+                // Wszystkie połączone kategorie mają wspólne LP
+                $key = 'group:'.$round->executionGroup;
+            }
+            else {
+                // Zwykła kategoria
+                $key = 'round:'.serialize([
+                    $round->description,
+                    $round->floor ?? 'AB',
+                    $round->executionSlot ?? 1,
+                ]);
+            }
+    
+            if (!isset($points[$key])) {
+                $points[$key] = [
+                    'number' => count($points) + 1,
+                    'time' => '',
+                    'presentations' => [],
+                    'hasOpen' => false,
+                ];
+            }
+    
+            $pointByDanceId[$round->id] = $key;
+    
+            // Zakończone tańce nie wpływają na czas pozostałego programu
+            if ($round->closed == 1) {
+                continue;
+            }
+    
+            $points[$key]['hasOpen'] = true;
+    
+            // Obliczenie czasu wykonania
+            $groups = max(0, (int) $round->groups);
+    
+            if (!$round->isDance) {
+                // Przerwa, pokaz lub inna pozycja nietaneczna
+                $minutes = (int) $round->dance;
+                $seconds = $groups > 0
+                    ? ($minutes > 0 ? $minutes : 10) * 60
+                    : 0;
+            }
+            else {
+                $description = mb_strtoupper(
+                    $round->description ?? '', 'UTF-8'
+                );
+    
+                $alternative = mb_strtoupper(
+                    $round->alternative_description ?? '', 'UTF-8'
+                );
+    
+                $isFinal =
+                    str_starts_with($description, 'FIN') ||
+                    str_contains($description, 'WSTĘPNA') ||
+                    str_contains($alternative, 'OCEN');
+    
+                $duration = $isFinal
+                    ? ($layout->durationFinal ?? 110)
+                    : ($layout->durationRound ?? 105);
+    
+                $seconds = (int) $duration * $groups;
+            }
+    
+            // Identyfikacja wspólnej prezentacji muzycznej
+            if ($round->isDance && (int) $round->presentationId > 0) {
+                $presentationKey = 'p:'.$round->presentationId;
+            }
+            elseif ($round->isDance && (int) $round->executionGroup > 0) {
+                // Zabezpieczenie dla starszych danych
+                $presentationKey = 'p:'.$round->dance.':'.
+                    ($round->executionSlot ?? 1);
+            }
+            else {
+                $presentationKey = 'd:'.$round->id;
+            }
+    
+            // Przy równoległych kategoriach uwzględniamy
+            // najdłuższy czas prezentacji, a nie sumę czasów
+            $points[$key]['presentations'][$presentationKey] = max(
+                $points[$key]['presentations'][$presentationKey] ?? 0,
+                $seconds
+            );
+        }
+    
+        // Wyznaczenie czasu rozpoczęcia poszczególnych punktów
+        $previousTime = null;
+    
+        foreach ($points as &$point) {
+    
+            if (!$point['hasOpen']) {
+                continue;
+            }
+    
+            $seconds = array_sum($point['presentations']);
+    
+            if ($seconds == 0 && $previousTime !== null) {
+                // Obsługa starszych danych z groups = 0
+                $point['time'] = $previousTime;
+            }
+            else {
+                $point['time'] = $definedTime->format('H:i');
+                $previousTime = $point['time'];
+            }
+    
+            $definedTime->addSeconds($seconds);
+        }
+    
+        unset($point);
+    
+        // Grupowanie tańców według punktów i kategorii
+      $displayPoints = [];
+      
+      foreach ($dances as $round) {
+      
+          $pointKey = $pointByDanceId[$round->id];
+      
+          $categoryKey = $round->isDance
+              ? serialize([
+                  $round->description,
+                  $round->type,
+                  $round->floor ?? 'AB',
+                  $round->executionSlot ?? 1,
+                ])
+              : 'event:'.$round->id;
+      
+          $displayPoints[$pointKey][$categoryKey][] = $round;
+      }
+      
+      // Przygotowanie programu dla sędziów
+      $modify_dances = [];
+      
+      foreach ($points as $pointKey => $point) {
+      
+          foreach ($displayPoints[$pointKey] ?? [] as $category) {
+      
+              $first = $category[0];
+      
+              $description = trim(
+                  (string) ($first->alternative_description ?? '')
+              );
+      
+              if ($description === '') {
+                  $description = $first->description;
+              }
+      
+              // Czy w kategorii pozostał niezakończony taniec?
+              $hasOpen = false;
+      
+              foreach ($category as $round) {
+                  if ($round->closed == 0) {
+                      $hasOpen = true;
+                      break;
+                  }
+              }
+      
+              // Identyczny opis dla wszystkich tańców kategorii
+              $displayDescription = $point['number'].'. ';
+      
+              if ($hasOpen && $point['time'] !== '') {
+                  $displayDescription .= '[ '.$point['time'].' ] - ';
+              }
+      
+              $displayDescription .= $description;
+      
+              foreach ($category as $round) {
+      
+                  $programRound = clone $round;
+      
+                  $programRound->description = $displayDescription;
+      
+                  if (!$round->isDance && $round->closed == 0) {
+                      $minutes = (int) $round->dance;
+      
+                      $programRound->dance =
+                          ($minutes > 0 ? $minutes : 10).
+                          ' min ---------------';
+                  }
+      
+                  $modify_dances[] = $programRound;
+              }
+          }
+      }
+    
+        // Dotychczasowy format JSON – bez zmian dla Androida
+        $fractal = new Manager();
+        $fractal->setSerializer(new ArraySerializer());
+    
+        $resource = new FractalCollection(
+            $modify_dances,
+            new RoundTransformer()
+        );
+    
+        $payload = $fractal->createData($resource)->toArray();
+    
+        return response()->json($payload['data']);
     }
 
     private function getRequiredVotes($round, $groups): int

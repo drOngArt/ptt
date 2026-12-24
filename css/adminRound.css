@@ -1,0 +1,493 @@
+#roundJudgeMatrix {
+    width: 75%;
+    min-width: 520px;
+}
+
+#roundJudgeMatrix th,
+#roundJudgeMatrix td {
+    padding: 4px 6px;
+    vertical-align: middle;
+}
+
+#roundJudgeMatrix .matrix-judge {
+    min-width: 280px;
+    white-space: nowrap;
+}
+
+/* === NAGŁÓWKI TAŃCÓW === */
+
+/* Wspólna wypukła listwa */
+#roundJudgeMatrix thead th.matrix-dance-heading {
+    width: 44px;
+    padding: 6px 5px;
+    background: #F9DDBF !important;
+    color: #864518 !important;
+    font-size: 22px;
+    font-weight: 700;
+    text-align: center;
+    border: 0 !important;
+    border-radius: 0;
+    box-shadow:
+        inset 0 2px 2px rgba(255,255,255,.75),
+        inset 0 -3px 4px rgba(100,50,15,.20),
+        0 2px 3px rgba(0,0,0,.15) !important;
+}
+
+/* Zaokrąglenie początku i końca listwy */
+#roundJudgeMatrix thead th.matrix-empty-heading + th.matrix-dance-heading {
+    border-top-left-radius: 6px;
+    border-bottom-left-radius: 6px;
+}
+
+#roundJudgeMatrix thead th.matrix-dance-heading:last-child {
+    border-top-right-radius: 6px;
+    border-bottom-right-radius: 6px;
+}
+
+/* Tańce zakończone – wygaszone */
+#roundJudgeMatrix thead th.matrix-dance-heading.matrix-closed {
+    background: #E8E1D9 !important;
+    color: #97887C !important;
+    font-weight: 600;
+}
+
+/* Aktualny taniec – pomarańczowy przycisk 3D */
+#roundJudgeMatrix thead th.matrix-dance-heading.matrix-current:not(.matrix-closed),
+.round-current-dance {
+    background:
+        radial-gradient(
+            ellipse at 82% 12%,
+            rgba(255,255,255,.75) 0%,
+            rgba(255,255,255,.20) 32%,
+            transparent 65%
+        ),
+        linear-gradient(
+            155deg,
+            #FF963D 0%,
+            #F36A1C 48%,
+            #B83A08 100%
+        ) !important;
+    color: #FFFFFF !important;
+    font-weight: 800;
+    box-shadow:
+        inset 1px 1px 2px rgba(255,255,255,.4),
+        inset -2px -3px 4px rgba(100,25,0,.35),
+        0 2px 3px rgba(0,0,0,.2) !important;
+    text-shadow: 0 1px 2px rgba(0,0,0,.35);
+}
+
+/* Aktualny taniec obok nazwy kategorii */
+.round-current-dance {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 46px;
+    padding: 5px 12px;
+    border-radius: 6px;
+    font-size: 22px;
+}
+
+/* Podświetlenie aktywnej kolumny typowań */
+#roundJudgeMatrix tbody td.matrix-current {
+    background-color: #FCE7D2 !important;
+    --bs-table-bg: #FCE7D2;
+    box-shadow: none !important;
+}
+
+/* Nazwiska i panele sędziowskie */
+#roundJudgeMatrix .matrix-panel-headings {
+    display: flex;
+    align-items: center;
+    gap: 0;
+}
+
+.matrix-panel-label {
+    display: inline-flex;
+    width: 30px;
+    height: 27px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #FFFFFF;
+}
+
+#roundJudgeMatrix .matrix-panel-a,
+.matrix-categories .matrix-panel-a {
+    background-color: #800020 !important;
+    border-color: #600018 !important;
+    color: #FFFFFF !important;
+}
+
+#roundJudgeMatrix .matrix-panel-b,
+.matrix-categories .matrix-panel-b {
+    background-color: #046A50 !important;
+    border-color: #034D3B !important;
+    color: #FFFFFF !important;
+}
+
+#roundJudgeMatrix .matrix-panel-other,
+.matrix-categories .matrix-panel-other {
+    background-color: #52657C !important;
+    border-color: #3D4D60 !important;
+    color: #FFFFFF !important;
+}
+
+/* Wiersze drugiego panelu przesunięte o 30 px */
+#roundJudgeMatrix .matrix-panel-shift .matrix-judge-content {
+    margin-left: 30px;
+}
+
+.matrix-categories {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+}
+
+.matrix-category {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 15px;
+}
+
+/* Komórki i kwadratowe przyciski typowań */
+#roundJudgeMatrix .matrix-vote-cell {
+    width: 40px;
+    min-width: 40px;
+    padding: 2px 3px;
+    text-align: center;
+}
+
+#roundJudgeMatrix .matrix-vote {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    padding: 1px;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    font-size: 20px;
+}
+
+#roundJudgeMatrix .matrix-vote:disabled {
+    opacity: 1;
+    cursor: default;
+}
+
+#roundJudgeMatrix .matrix-battery {
+    display: inline-flex;
+    align-items: center;
+}
+
+/* Brak danych */
+#roundJudgeMatrix .matrix-unknown {
+    background-color: #e9ecef;
+    color: #707780;
+    border-color: #cdd2d7;
+}
+
+/* Burgund – oczekiwanie */
+#roundJudgeMatrix .matrix-pending {
+    background-color: #800020;
+    color: #FFFFFF;
+    border-color: #600018;
+}
+
+/* Szmaragd – typowania odebrane */
+#roundJudgeMatrix .matrix-completed {
+    background-color: #046A50;
+    color: #FFFFFF;
+    border-color: #034D3B;
+    cursor: pointer;
+}
+
+#roundJudgeMatrix .matrix-completed:hover {
+    background-color: #098F6C;
+}
+
+/* Usunięcie linii nad nazwiskami */
+#roundJudgeMatrix thead,
+#roundJudgeMatrix thead tr,
+#roundJudgeMatrix > tbody {
+    border: 0 !important;
+}
+
+#roundJudgeMatrix thead th.matrix-empty-heading {
+    border-style: hidden !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+#roundJudgeMatrix tbody tr:first-child > td:first-child {
+    border-top-style: hidden !important;
+}
+
+#roundJudgeMatrix [hidden],
+#roundPollingStatus[hidden] {
+    display: none !important;
+}
+
+.round-current-dance {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 46px;
+    padding: 5px 12px;
+    background-color: #24477D;
+    color: #FFFFFF;
+    border-radius: 6px;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+/* Mniejsze ekrany: tabela może przewijać się poziomo */
+@media (max-width: 992px) {
+    #roundJudgeMatrix {
+        width: 100%;
+    }
+}
+
+/* Znaczniki typowań – efekt 3D i połysk */
+#roundJudgeMatrix .matrix-vote {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  border-radius: 6px;
+  font-size: 20px;
+  background-image:
+  radial-gradient(
+    ellipse at 83% 12%,
+    rgba(255,255,255,.70) 0%,
+    rgba(255,255,255,.35) 22%,
+    rgba(255,255,255,.10) 45%,
+    rgba(255,255,255,0) 75%
+  ),
+  linear-gradient(
+    135deg,
+    transparent 0%,
+    rgba(0,0,0,.28) 100%
+  );
+  box-shadow:
+    inset 0 1px 1px rgba(255,255,255,.55),
+    inset 0 -2px 2px rgba(0,0,0,.20),
+    0 2px 3px rgba(0,0,0,.22) !important;
+  text-shadow: 0 1px 2px rgba(0,0,0,.35);
+}
+
+#roundJudgeMatrix .matrix-completed:hover {
+  filter: brightness(1.12);
+}
+
+#roundJudgeMatrix .matrix-completed:active {
+  transform: translateY(1px);
+}
+
+/* Mniejsze identyfikatory sędziów */
+#roundJudgeMatrix .matrix-judge-content > .btn {
+  min-width: 60px;
+  padding: 4px 8px;
+  font-size: 14px;
+  border-radius: 5px;
+}
+
+#roundJudgeMatrix .matrix-judge-content .badge {
+  min-width: 20px;
+  padding: 3px 5px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* Litery nagłówków paneli */
+.matrix-panel-label {
+  font-size: 13px;
+  font-weight: 700;
+  padding: 4px 8px;
+}
+
+/* Spójna kolorystyka paneli */
+:root {
+  --round-panel-a: #A45267;
+  --round-panel-b: #3E806D;
+  --round-panel-common: #4E7197;
+}
+
+/* Panel A – również przy nazwach kategorii */
+#roundJudgeMatrix .matrix-panel-a,
+.matrix-categories .matrix-panel-a {
+  background: var(--round-panel-a) !important;
+  border-color: #884052 !important;
+  color: #FFFFFF !important;
+}
+
+/* Panel B – również przy nazwach kategorii */
+#roundJudgeMatrix .matrix-panel-b,
+.matrix-categories .matrix-panel-b {
+  background: var(--round-panel-b) !important;
+  border-color: #306754 !important;
+  color: #FFFFFF !important;
+}
+
+/* Wspólni sędziowie oraz pojedynczy panel */
+#roundJudgeMatrix .matrix-judge-content > .btn:not(.matrix-panel-judge) {
+  background: var(--round-panel-common) !important;
+  border-color: #3D5D80 !important;
+  color: #FFFFFF !important;
+}
+
+/* Oznaczenia paneli A i B */
+.matrix-panel-label {
+  width: 26px;
+  height: 24px;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* Odstęp pomiędzy literami paneli */
+#roundJudgeMatrix .matrix-panel-headings {
+  gap: 3px;
+}
+
+#roundJudgeMatrix .matrix-judge-content > .btn {
+  min-width: 64px;
+  min-height: 34px;
+  padding: 4px 8px;
+  font-size: 15px;
+}
+
+#roundJudgeMatrix .matrix-judge-content .badge {
+  min-width: 22px;
+  font-size: 14px;
+  padding: 4px 6px;
+}
+
+/* Mniejsze znaczniki typowań */
+#roundJudgeMatrix .matrix-vote {
+  width: 34px;
+  min-width: 34px;
+  height: 34px;
+  font-size: 17px;
+}
+
+/* Węższe kolumny tańców */
+#roundJudgeMatrix .matrix-vote-cell,
+#roundJudgeMatrix .matrix-dance-heading {
+  width: 42px;
+  min-width: 42px;
+}
+
+#roundJudgeMatrix .matrix-vote .fa-hourglass-start {
+  font-size: 15px;
+}
+
+/* Podsumowanie połączonych kategorii */
+.matrix-categories.round-category-summary {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    gap: 5px;
+}
+
+.round-category-summary .matrix-category {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 6px 12px;
+}
+
+.round-category-name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+    font-size: 16px;
+}
+
+.round-category-stats {
+    order: -1;
+    display: grid;
+    grid-template-columns: 128px 90px 24px 110px;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+    margin-left: 0;
+}
+
+/* Przyciski */
+.round-category-summary .round-category-stat {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px;
+    min-height: 38px;
+    padding: 3px 6px;
+    background-color: #506ED0;
+    color: #FFFFFF;
+    border: 0;
+    border-radius: 5px;
+    font-size: 18px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.round-category-summary .round-category-stat .badge {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 4px;
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1;
+    border-radius: 20px;
+}
+
+.round-category-stat .badge,
+#roundJudgeMatrix .matrix-dance-heading {
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+}
+
+.round-category-arrow {
+    text-align: center;
+    font-size: 20px;
+    color: #85858F;
+}
+
+.round-category-advance,
+.round-category-advance-space {
+    grid-column: 4;
+}
+
+.round-category-stat .badge {
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.round-category-summary .round-category-participants {
+    justify-content: center;
+    gap: 3px;
+}
+
+.round-category-summary .round-category-advance {
+    background-color: #E85D15;
+}
+
+.round-category-summary button.round-category-stat {
+    cursor: pointer;
+}
+
+.round-category-summary button.round-category-stat:hover {
+    background-color: #405DB9;
+}
+
+.round-category-info-dance {
+    display: none;
+}

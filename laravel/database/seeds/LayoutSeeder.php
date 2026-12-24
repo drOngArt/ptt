@@ -2,6 +2,7 @@
 
 use App\Layout;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 class LayoutSeeder extends Seeder
 {

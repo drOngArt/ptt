@@ -11,6 +11,14 @@
  * Licensed under MIT (https://github.com/twbs/bootstrap/blob/main/LICENSE)
  */
 
+@font-face {
+    font-family: 'Inter';
+    src: url('../fonts/Inter-VariableFont_opsz,wght.ttf') format('truetype');
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+}
+
 :root {
   --blue: #4e73df;
   --indigo: #6610f2;
@@ -33,13 +41,20 @@
   --danger: #e74a3b;
   --light: #f8f9fc;
   --dark: #5a5c69;
+  --floor-a-color: #963D55;
+  --floor-a-border: #763043;
+  --floor-b-color: #287D60;
+  --floor-b-border: #1D6049;
   --breakpoint-xs: 0;
   --breakpoint-sm: 576px;
   --breakpoint-md: 768px;
   --breakpoint-lg: 992px;
   --breakpoint-xl: 1200px;
-  --font-family-sans-serif: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --font-family-sans-serif: 'Inter', Roboto, "Helvetica Neue", Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
   --font-family-monospace: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+
+  --bs-font-sans-serif: var(--font-family-sans-serif);
+  --bs-body-font-family: var(--font-family-sans-serif);
 
   /* PRIMARY */
   --bs-primary-bg-subtle: #cfe2ff;
@@ -205,7 +220,7 @@
 
   body {
     margin: 0;
-    font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-family: var(--font-family-sans-serif);
     font-size: 1rem;
     font-weight: 400;
     line-height: 1.5;
@@ -229,6 +244,16 @@
     /*568px;*/
     padding: 0 1rem;
     overflow-y: hidden;
+  }
+  
+  #page-wrapper {
+    font-family: 'Inter', Arial, sans-serif;
+  }
+  
+  #page-wrapper .btn,
+  #page-wrapper .badge,
+  #page-wrapper .round-category-stat {
+      font-family: inherit;
   }
 
   /* cała strona */
@@ -14012,7 +14037,7 @@
     box-sizing: border-box;
   }
   
-  .dance-current {
+  /*.dance-current {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -14031,7 +14056,42 @@
     vertical-align: middle;
 
     animation: dance-pulse 1.5s ease-in-out infinite;
+  }*/
+  .schedule-program-table .dance-current {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 40px;
+      min-height: 28px;
+      padding: 3px 8px;
+      border: 1px solid #B43D0C;
+      border-radius: 6px;
+      color: #FFFFFF !important;
+      font-weight: 800;
+      line-height: 1.1;
+
+      background:
+          radial-gradient(
+              ellipse at 82% 12%,
+              rgba(255,255,255,.85) 0%,
+              rgba(255,255,255,.20) 32%,
+              transparent 65%
+          ),
+          linear-gradient(
+              155deg,
+              #FF963D 0%,
+              #F36A1C 48%,
+              #B83A08 100%
+          ) !important;
+
+      box-shadow:
+          inset 1px 1px 2px rgba(255,255,255,.4),
+          inset -2px -3px 4px rgba(100,25,0,.35),
+          1px 2px 3px rgba(0,0,0,.25);
+
+      text-shadow: 0 1px 2px rgba(0,0,0,.35);
   }
+
   
   @keyframes dance-pulse {
       0%, 100% {
@@ -14089,7 +14149,334 @@
   .dance-groups-table tr:last-child td {
       border-bottom: none;
   }
+
+  .print-only-row {
+    display: none !important;
+  }
   
+  .couples-table {
+        margin-bottom: 4px !important;
+        border-collapse: separate;
+        border-spacing: 0;
+        border-radius: 8px;
+        overflow: hidden;
+        border: 1px solid #adb5bd;
+    }
+
+    .couples-table td {
+        padding: 2px 6px !important;
+        line-height: 1.2;
+        border: none !important;
+    }
+
+  /* =========================================
+   Podgląd programu - programTemp
+   ========================================= */
+  .program-temp-table {
+      width: 90% !important;
+      table-layout: fixed;
+      border-radius: 8px;
+  }
+  
+  .program-temp-table > tbody > tr {
+      cursor: move;
+  }
+  
+  .program-temp-table > tbody > tr > td {
+      vertical-align: middle;
+  }
+  
+  .program-temp-table .program-lp {
+    width: 55px;
+    text-align: center;
+    vertical-align: top;
+    font-weight: bold;
+  }
+  
+  /* Połączone rundy */
+  .program-temp-table .program-group {
+    background-color: #e7effb !important;
+    padding: 0 !important;
+  }
+  
+  .program-rounds-table {
+    width: 100% !important;
+    table-layout: fixed !important;
+    border-collapse: collapse;
+    margin: 0 !important;
+  }
+  
+  .program-rounds-table td {
+      padding: 5px 8px;
+      vertical-align: middle;
+  }
+  
+  .program-rounds-table tr + tr td {
+      border-top: 1px solid #d5dce5;
+  }
+  
+  .program-rounds-table tr.new-slot td {
+      border-top: 2px solid #8da6c9;
+  }
+  
+  /* Szerokości kolumn */
+  
+  .program-floor-cell {
+    width: 100px !important;
+    text-align: center;
+  }
+  
+  .program-slot-cell {
+    width: 100px !important;
+    text-align: center;
+  }
+  
+  /* Oznaczenia parkietów */
+  .program-floor {
+      display: inline-flex;
+      width: 28px;
+      height: 28px;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      font-weight: bold;
+      color: #fff;
+  }
+  
+  .program-floor-a {
+      background-color: var(--floor-a-color) !important;
+      color: #fff !important;
+      border: 1px solid var(--floor-a-border) !important;
+  }
+  
+  .program-floor-b {
+      background-color: var(--floor-b-color) !important;
+      color: #fff !important;
+      border: 1px solid var(--floor-b-border) !important;
+  }  
+
+  /* Oznaczenia zestawów */
+  .program-slot {
+      display: inline-flex;
+      width: 25px;
+      height: 25px;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      background-color: #d0ddef;
+      font-weight: bold;
+  }
+  
+  /* Tańce */
+  .program-round-cell {
+      width: auto;
+  }
+  
+  .program-dance {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 75px;
+    min-width: 75px;
+    gap: 3px;
+    margin: 0;
+    padding: 0;
+    border-right: 1px solid #d5d5d5;
+    font-weight: normal;
+    cursor: pointer;
+  }
+  
+  .program-dance:last-child {
+      border-right: none;
+  }
+  
+  .program-dance span {
+      width: 25px;
+      text-align: left;
+  }
+  
+  .program-dances-cell {
+      width: 460px !important;
+      white-space: nowrap;
+  }
+  
+  .program-dance input[type="checkbox"] {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      border: 1px solid #adb5bd;
+      border-radius: 50%;
+      background-color: #fff;
+      cursor: pointer;
+      transition: background-color 0.15s, border-color 0.15s;
+  }
+  
+  .program-dance input[type="checkbox"]:checked {
+      background-color: #3769bd;
+      border-color: #3769bd;
+      box-shadow: inset 0 0 0 3px #fff;
+  }
+  
+  .program-dance input[type="checkbox"]:hover {
+      border-color: #3769bd;
+  }
+  
+  .program-dance input[type="checkbox"]:focus-visible {
+      outline: 2px solid #3769bd;
+      outline-offset: 2px;
+  }
+  
+  .program-dance-closed {
+      color: #999;
+      text-decoration: line-through;
+  }
+  
+
+  /* Przeciąganie punktów programu */
+  .program-sortable-placeholder {
+      background-color: #fff3cd !important;
+      outline: 2px dashed #428bca;
+      visibility: visible !important;
+  }
+  /* Główny widok programu — ekran */
+  .schedule-program-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+  }
+  .schedule-program-table td.schedule-lp {
+      width: 55px;
+      text-align: center;
+      vertical-align: top !important;
+      padding-top: 6px !important;
+  }
+  .schedule-program-table .schedule-floor-cell,
+  .schedule-program-table .schedule-slot-cell {
+      text-align: center;
+      vertical-align: middle;
+  }
+  .schedule-program-table .schedule-floor-cell { width: 70px; }
+  .schedule-program-table .schedule-slot-cell { width: 65px; }
+  .schedule-program-table .schedule-groups-cell {
+      width: 45px;
+      text-align: center;
+      vertical-align: top;
+  }
+  .schedule-program-table .schedule-time-cell {
+      vertical-align: top;
+      text-align: center;
+  }
+  .schedule-program-table .schedule-dance-cell {
+      min-width: 55px;
+      white-space: nowrap;
+      vertical-align: middle;
+  }
+  .schedule-program-table td.schedule-description-b { padding-left: 28px !important; }
+
+  /* Pistacja */
+  .schedule-program-table > tbody:nth-child(odd of tbody.schedule-print-point:has(> tr.schedule-grouped)) {
+      --group-border: #AFBF87;
+  }
+  .schedule-program-table > tbody:nth-child(odd of tbody.schedule-print-point:has(> tr.schedule-grouped)) > tr.schedule-grouped > td {
+      background-color: #E8EFD2 !important;
+      box-shadow: none !important;
+  }
+
+  /* Brzoskwinia */
+  .schedule-program-table > tbody:nth-child(even of tbody.schedule-print-point:has(> tr.schedule-grouped)) {
+      --group-border: #D5AE91;
+  }
+  .schedule-program-table > tbody:nth-child(even of tbody.schedule-print-point:has(> tr.schedule-grouped)) > tr.schedule-grouped > td {
+      background-color: #F9E3D3 !important;
+      box-shadow: none !important;
+  }
+
+  /* Krótkie pionowe separatory */
+  .schedule-program-table tr.schedule-grouped > td:not(:last-child) {
+      background-image: linear-gradient(
+          var(--group-border),
+          var(--group-border)
+      );
+      background-size: 1px 60%;
+      background-position: right center;
+      background-repeat: no-repeat;
+  }
+  
+  /* Zewnętrzna ramka z lewej strony */
+  .schedule-program-table tr.schedule-group-first > td.schedule-lp {
+      border-left: 1px solid var(--group-border) !important;
+  }
+  
+  .schedule-program-table tr.schedule-grouped > td.schedule-time-cell {
+    border-bottom: 0 !important;
+  }
+  /* Zewnętrzna ramka z prawej strony */
+  .schedule-program-table tr.schedule-grouped > td:last-child {
+      border-right: 1px solid var(--group-border) !important;
+  }
+  
+  .schedule-program-table > tbody.schedule-print-point > tr:not(.schedule-grouped):not(.schedule-print-gap) > td {
+      background-color: var(--point-bg, #fff) !important;
+      box-shadow: none !important;
+  }
+  .schedule-program-table > tbody.schedule-print-point > tr.schedule-grouped > td {
+      background-color: var(--group-bg, #E2F2E5) !important;
+      border: 0 !important;
+      box-shadow: none !important;
+  }
+  /* Górna krawędź całej grupy */
+  .schedule-program-table > tbody > tr.schedule-group-first > td {
+      border-top: 1px solid var(--group-border, #8da6c9) !important;
+  }
+  
+  /* Wyraźny separator pomiędzy slotami */
+  .schedule-program-table > tbody > tr.schedule-grouped.schedule-new-slot > td {
+      border-top: 2px solid var(--group-border, #8da6c9) !important;
+  }
+
+    .schedule-program-table > tbody > tr.schedule-group-last > td {
+      border-bottom: 2px solid var(--group-border, #8da6c9) !important;
+  }
+  .schedule-program-table > tbody.schedule-print-point > tr.schedule-grouped:hover > td {
+      background-color: var(--group-hover, #dce8f8) !important;
+  }
+  .schedule-program-table > tbody.schedule-print-point { border: 0 !important; }
+  .schedule-program-table > tbody.schedule-print-point > tr.schedule-print-gap {
+      display: table-row !important;
+      border: 0 !important;
+      background: transparent !important;
+  }
+  .schedule-program-table > tbody.schedule-print-point > tr.schedule-print-gap > td {
+      height: 4px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      font-size: 0 !important;
+      line-height: 0 !important;
+  }
+  .schedule-program-table > tbody.schedule-print-extra { display: none !important; }
+
+  .program-floor-a,
+  .floor-button[data-floor="A"].active {
+      background-color: var(--floor-a-color) !important;
+      border: 1px solid var(--floor-a-border) !important;
+      color: #fff !important;
+  }
+
+  .program-floor-b,
+  .floor-button[data-floor="B"].active {
+      background-color: var(--floor-b-color) !important;
+      border: 1px solid var(--floor-b-border) !important;
+      color: #fff !important;
+  }
+  
+  #musicianProgram {
+    display: none !important;
+  }
 }
 
 
@@ -14160,6 +14547,10 @@
   .print-page:last-child {
     page-break-after: auto;
     break-after: auto;
+  }
+
+  .print-only-row {
+    display: table-row !important;
   }
 
   header.onlyprint {
@@ -14952,5 +15343,263 @@
     .dance-groups-table tr:last-child td {
         border-bottom: none !important;
     }
+    /* Główny program — wydruk */
+    .base-rounds-wrapper {
+        overflow: visible !important;
+        max-height: none !important;
+    }
+    table.schedule-program-table {
+        border-collapse: separate !important;
+        border-spacing: 0 !important;
+        border: 0 !important;
+        width: 100% !important;
+    }
+    .schedule-program-table > thead { display: table-row-group; }
+  /* Zapobieganie dzieleniu punktu programu między strony */
+  .schedule-program-table > tbody.schedule-print-point,
+  .schedule-program-table > tbody.schedule-print-point > tr {
+      break-inside: avoid;
+      page-break-inside: avoid;
+      border: 0 !important;
+  }
   
+  /* Reset obramowań i kolorów komórek */
+  .schedule-program-table > tbody.schedule-print-point > tr > td {
+      border: 0 !important;
+      background: #fff !important;
+      box-shadow: none !important;
+      --bs-table-accent-bg: transparent;
+  }
+  
+  /* Numer punktu programu */
+  .schedule-program-table td.schedule-lp {
+      font-size: 18pt !important;
+      font-weight: bold !important;
+      vertical-align: top !important;
+      text-align: center !important;
+      padding-top: 2mm !important;
+  }
+  
+  /* Górna krawędź punktu */
+  .schedule-program-table > tbody.schedule-print-point > tr:first-child > td {
+      border-top: 1px solid #888 !important;
+  }
+  
+  /* Lewa krawędź i zaokrąglenie narożników */
+  .schedule-program-table > tbody.schedule-print-point > tr:first-child > td:first-child {
+      border-left: 1px solid #888 !important;
+      border-bottom: 1px solid #888 !important;
+      border-radius: 7px 0 0 7px;
+  }
+  
+  /* Prawa krawędź punktu */
+  .schedule-program-table > tbody.schedule-print-point > tr:not(.schedule-print-gap) > td:last-child {
+      border-right: 1px solid #888 !important;
+  }
+  
+  /* Prawy górny narożnik */
+  .schedule-program-table > tbody.schedule-print-point > tr:first-child > td:last-child {
+      border-top-right-radius: 7px;
+  }
+  
+  /* Separator wyłącznie pomiędzy różnymi slotami */
+  .schedule-program-table > tbody.schedule-print-point > tr.schedule-new-slot > td {
+      border-top: 1.5px solid #888 !important;
+  }
+  
+  /* Dolna krawędź punktu */
+  .schedule-program-table > tbody.schedule-print-point > tr.schedule-point-last > td,
+  .schedule-program-table > tbody.schedule-print-point > tr:first-child > td[rowspan],
+  .schedule-program-table > tbody.schedule-print-extra > tr:first-child > td {
+      border-bottom: 1px solid #888 !important;
+  }
+  
+  /* Prawy dolny narożnik */
+  .schedule-program-table > tbody.schedule-print-point > tr.schedule-point-last > td:last-child,
+  .schedule-program-table > tbody.schedule-print-extra > tr:first-child > td:last-child {
+      border-bottom-right-radius: 7px;
+  }
+  
+  /* Odstępy pomiędzy punktami programu */
+  .schedule-program-table > tbody.schedule-print-point > tr.schedule-print-gap {
+      display: table-row !important;
+  }
+  
+  .schedule-program-table > tbody.schedule-print-point > tr.schedule-print-gap > td {
+      height: 2mm !important;
+      padding: 0 !important;
+      border: 0 !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      font-size: 0 !important;
+      line-height: 0 !important;
+  }
+
+  .schedule-program-table .schedule-dance-cell { min-width: 30px; }
+  .schedule-program-table td.schedule-description-b { padding-left: 18px !important; }
+
+  /* Minimalna szerokość kolumn AB, Z i Gr. */
+  .schedule-program-table .schedule-floor-cell,
+  .schedule-program-table .schedule-slot-cell,
+  .schedule-program-table .schedule-groups-cell {
+      width: 1% !important;
+      min-width: 0 !important;
+      padding: 1.5mm 1mm !important;
+      white-space: nowrap;
+      text-align: center !important;
+      vertical-align: middle !important;
+  }
+    
+  /* Oznaczenie parkietu A/B */
+  .schedule-program-table .program-floor {
+      display: inline-flex !important;
+      align-items: center;
+      justify-content: center;
+      width: 8mm !important;
+      height: 8mm !important;
+      min-width: 0 !important;
+      padding: 0 !important;
+      border: 1.5px solid #000 !important;
+      border-radius: 3px !important;
+      background-color: #fff !important;
+      color: #000 !important;
+      font-size: 16pt !important;
+      font-weight: bold !important;
+      line-height: 1 !important;
+  }
+  
+  /* Numer slotu */
+  .schedule-program-table .program-slot {
+      width: auto !important;
+      min-width: 0 !important;
+      padding: 0 !important;
+      font-size: 16pt !important;
+      font-weight: bold !important;
+      color: #000 !important;
+      background: transparent !important;
+      border: 0 !important;
+  }
+    td.schedule-lp,
+    td.userTime {
+        vertical-align: top !important;
+        padding-top: 4px !important;
+    }
+    .music-program-title {
+        font-size: 20pt;
+        font-weight: bold;
+        text-align: center;
+        margin-bottom: 4mm;
+    }
+
+    .music-program-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0 2mm;
+        font-family: "Times New Roman", serif;
+        font-size: 14pt;
+    }
+
+    .music-program-table th {
+        padding: 2mm;
+        text-align: left;
+    }
+
+    .music-program-point {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    .music-program-point td {
+        padding: 2mm;
+        vertical-align: middle;
+        border-top: 1px solid #888;
+        border-bottom: 1px solid #888;
+    }
+
+    .music-program-point td:first-child {
+        border-left: 1px solid #888;
+        border-radius: 7px 0 0 7px;
+    }
+
+    .music-program-point td:last-child {
+        border-right: 1px solid #888;
+        border-radius: 0 7px 7px 0;
+    }
+
+    .music-lp {
+        width: 10mm;
+        font-weight: bold;
+        text-align: center !important;
+        font-size: 18pt !important;
+    }
+
+    .music-categories {
+        font-size: 18pt !important;
+        width: 50%;
+    }
+
+    .music-dances {
+        font-family: Arial, sans-serif;
+        font-size: 14pt;
+        font-weight: bold;
+        line-height: 1.6;
+    }
+
+    .music-dance {
+        display: inline-block;
+        margin-right: 2mm;
+        white-space: nowrap;
+    }
+    
+    .music-category {
+    display: flex;
+    align-items: center;
+    gap: 1mm;
+    padding: 1mm 0;
+    }
+    
+    .music-floor-cell {
+        flex: 0 0 8mm;
+        text-align: center;
+        font-weight: bold;
+    }
+    
+    .music-slot-cell {
+        flex: 0 0 7mm;
+        text-align: center;
+        font-weight: bold;
+    }
+    
+    .music-description {
+        flex: 1;
+        min-width: 0;
+    }
+    
+    /* Separator pomiędzy różnymi slotami */
+    .music-category.music-new-slot {
+        border-top: 1.5px solid #888;
+        margin-top: 1mm;
+        padding-top: 2mm;
+    }
+    
+    /* Numer punktu programu */
+    .music-program-point td.music-lp {
+        font-size: 18pt !important;
+        font-weight: bold;
+        vertical-align: top !important;
+    }
+    
+     /* Standardowy wydruk */
+    body:not(.print-music) #musicianProgram {
+        display: none !important;
+    }
+
+    /* Wydruk dla muzyka */
+    body.print-music #standardProgram {
+        display: none !important;
+    }
+
+    body.print-music #musicianProgram {
+        display: block !important;
+    }
 }
